@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fitly | Women's Style That Knows Your Size</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&family=Manrope:wght@400;500;600;700&family=Old+Standard+TT:wght@400&family=Playfair+Display:wght@700&family=Playfair+Display+SC:wght@400&family=Raleway:wght@700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/components.css">
+
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <a href="index.html" class="logo">Fitly</a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="pages/explore.html">Explore</a></li>
+          <li><a href="pages/wishlist.html">Wishlist</a></li>
+          <li><a href="pages/cart.html">Cart</a></li>
+          <li><a href="pages/profile.html">Profile</a></li>
+        </ul>
+      </nav>
+
+      <div class="hero-actions" id="homeAccount">
+        <a href="pages/signup.html?mode=signup" class="cta-signup">Sign Up</a>
+        <a href="pages/signin.html" class="cta">Sign In</a>
+      </div>
+
+      <div class="nav-line" aria-hidden="true"></div>
+
+      <h1 class="hero-title">Find Your Perfect Fit – Style That Knows Your Size</h1>
+      <p class="hero-sub">Discover women's looks you love, get your right size, and shop the styles you save.</p>
+
+      <a href="#about-fitly" class="scroll-arrow" aria-label="Scroll down to About Fitly">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6l5 5 5-5"/>
+        </svg>
+      </a>
+    </header>
+
+    <main class="landing-main">
+      <!-- 1. About & 4 Visual Cards -->
+      <section id="about-fitly" class="about-section" aria-label="About Fitly">
+        <div class="section-container">
+          <div class="about-top">
+            <div class="about-badge">
+              <span class="about-number">24/7</span>
+              <span class="about-label">Style Curation</span>
+            </div>
+
+            <div class="about-intro">
+              <p class="eyebrow">About Fitly</p>
+              <h2 class="section-title">We Curate Inspiring Looks, One Outfit At A Time</h2>
+            </div>
+
+            <p class="about-desc">
+              Fitly brings together curated women's fashion inspiration and effortless wardrobe discovery so you can spot cohesive outfits, save your favorite feminine styles, and build a look that feels uniquely yours.
+            </p>
+          </div>
+
+          <div class="four-cards-grid" id="landingProducts"></div>
+        </div>
+      </section>
+
+      <!-- 2. Features / Experience Grid -->
+      <section id="features" class="features-section" aria-label="Why Fitly">
+        <div class="section-container">
+          <div class="features-top-row">
+            <div class="features-intro">
+              <p class="eyebrow">Our Experience</p>
+              <h2 class="section-title">Designed Around Visual Discovery &amp; Effortless Style</h2>
+            </div>
+
+            <div class="features-row-three">
+              <article class="feature-item">
+                <div class="feature-icon" aria-hidden="true">✦</div>
+                <h3>Curated Moodboards</h3>
+                <p>Browse women's style collections organized by mood, season, and occasion.</p>
+              </article>
+
+              <article class="feature-item">
+                <div class="feature-icon" aria-hidden="true">◈</div>
+                <h3>Saved Wishlist</h3>
+                <p>Bookmark dresses, sets, and looks you love to revisit your top picks anytime.</p>
+              </article>
+
+              <article class="feature-item">
+                <div class="feature-icon" aria-hidden="true">❖</div>
+                <h3>Cohesive Pairing</h3>
+                <p>See how feminine layers, textures, and tones come together in complete outfits.</p>
+              </article>
+            </div>
+          </div>
+
+          <div class="features-row-four">
+            <article class="feature-item">
+              <div class="feature-icon" aria-hidden="true">◇</div>
+              <h3>Personal Wardrobe</h3>
+              <p>Keep your saved women's styles and size preferences organized in one place.</p>
+            </article>
+
+            <article class="feature-item">
+              <div class="feature-icon" aria-hidden="true">▣</div>
+              <h3>Seasonal Edits</h3>
+              <p>Fresh womenswear stories updated to match shifting palettes and silhouettes.</p>
+            </article>
+
+            <article class="feature-item">
+              <div class="feature-icon" aria-hidden="true">◫</div>
+              <h3>Clean Visual Feed</h3>
+              <p>Distraction-free lookbooks focused on fit, elegance, and visual harmony.</p>
+            </article>
+
+            <article class="feature-item">
+              <div class="feature-icon" aria-hidden="true">◎</div>
+              <h3>Quick Bag Access</h3>
+              <p>Move effortlessly between exploring outfits, wishlist picks, and your cart.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Split Showcase + Expandable Details -->
+      <section class="split-showcase-section" aria-label="Fitly Standards">
+        <div class="section-container">
+          <div class="split-grid">
+            <div class="split-media">
+              <img src="assets/images/showcase-fit.jpg" alt="Curated women's wardrobe and styling detail">
+            </div>
+
+            <div class="split-content">
+              <div class="split-head">
+                <p class="eyebrow">Why Fitly</p>
+                <h2 class="section-title">Unmatched Clarity, Trust, And Style</h2>
+              </div>
+
+              <div class="accordion-list">
+                <details class="accordion-item">
+                  <summary>How are women's style collections organized?</summary>
+                  <p>Looks are grouped by aesthetic and occasion so you can compare silhouettes, cuts, and color tones side by side.</p>
+                </details>
+
+                <details class="accordion-item">
+                  <summary>How do I get my right size?</summary>
+                  <p>Each look includes clear fit notes and sizing guidance so you can pick the right cut with confidence.</p>
+                </details>
+
+                <details class="accordion-item">
+                  <summary>Can I save outfits to revisit later?</summary>
+                  <p>Yes, use your wishlist and profile links anytime to keep track of outfits and pieces you want to return to.</p>
+                </details>
+
+                <details class="accordion-item" open>
+                  <summary>How can I shop the styles I save?</summary>
+                  <p>Opening your saved picks lets you move smoothly from exploring women's looks to adding your preferred items to your cart.</p>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Testimonials -->
+      <section class="testimonials-section" aria-label="What Users Say">
+        <div class="section-container">
+          <p class="eyebrow">Testimonials</p>
+          <div class="testimonials-head">
+            <h2 class="section-title">What Our Clients Say</h2>
+            <div class="testimonials-nav">
+              <button type="button" class="testimonials-arrow" id="testimonialsPrev" aria-label="Previous testimonials">←</button>
+              <button type="button" class="testimonials-arrow" id="testimonialsNext" aria-label="Next testimonials">→</button>
+            </div>
+          </div>
+
+          <div class="testimonials-grid" id="testimonialsGrid">
+            <article class="testimonial-card">
+              <div class="testimonial-top">
+                <img src="assets/images/avatar-1.jpg" alt="Lana portrait" class="avatar">
+                <div>
+                  <h3>Lana</h3>
+                  <span class="testimonial-meta">★★★★★ · Style Explorer</span>
+                </div>
+              </div>
+              <p class="testimonial-quote">
+                “Having women's outfit inspiration and my saved picks in one clean layout makes planning looks so much faster.”
+              </p>
+            </article>
+
+            <article class="testimonial-card">
+              <div class="testimonial-top">
+                <img src="assets/images/avatar-2.jpg" alt="Jana portrait" class="avatar">
+                <div>
+                  <h3>Jana</h3>
+                  <span class="testimonial-meta">★★★★★ · Wardrobe Collector</span>
+                </div>
+              </div>
+              <p class="testimonial-quote">
+                “The visual cards and calm spacing keep the focus right on the outfits without clutter.”
+              </p>
+            </article>
+
+            <article class="testimonial-card">
+              <div class="testimonial-top">
+                <img src="assets/images/avatar-3.jpg" alt="Salma portrait" class="avatar">
+                <div>
+                  <h3>Salma</h3>
+                  <span class="testimonial-meta">★★★★★ · Capsule Stylist</span>
+                </div>
+              </div>
+              <p class="testimonial-quote">
+                “Checking fit details alongside curated daily outfits saves me so much guesswork before ordering.”
+              </p>
+            </article>
+
+            <article class="testimonial-card">
+              <div class="testimonial-top">
+                <img src="assets/images/avatar-4.jpg" alt="Nour portrait" class="avatar">
+                <div>
+                  <h3>Nour</h3>
+                  <span class="testimonial-meta">★★★★★ · Fashion Enthusiast</span>
+                </div>
+              </div>
+              <p class="testimonial-quote">
+                “I love how easy it is to compare looks, save my favorite cuts, and come back to them whenever I want.”
+              </p>
+            </article>
+
+            <article class="testimonial-card">
+              <div class="testimonial-top">
+                <img src="assets/images/avatar-5.jpg" alt="Mariam portrait" class="avatar">
+                <div>
+                  <h3>Mariam</h3>
+                  <span class="testimonial-meta">★★★★★ · Everyday Shopper</span>
+                </div>
+              </div>
+              <p class="testimonial-quote">
+                “Every edit feels thoughtfully put together, making it simple to pick pieces that actually match my style.”
+              </p>
+            </article>
+          </div>
+
+          <div class="testimonials-dots" id="testimonialsDots" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- 5. Explore Offerings & Location Preview -->
+      <section class="offerings-section" aria-label="Explore Offerings and Locations">
+        <div class="section-container">
+          <div class="section-head">
+            <p class="eyebrow">Discover More</p>
+            <h2 class="section-title">Explore Our Style Offerings</h2>
+            <p class="section-sub">
+              Jump directly into curated womenswear collections or browse regional style hubs across our network.
+            </p>
+          </div>
+
+          <div class="offerings-stage">
+            <aside class="location-panel">
+              <span class="location-tag">Style Hubs</span>
+              <h3>Find Your Look</h3>
+              <p>Browse curated women's edits tailored to seasonal moods and everyday routines.</p>
+              <a href="pages/explore.html" class="cta-primary">Open Explore</a>
+            </aside>
+
+            <div class="featured-look-card">
+              <img src="assets/images/featured-look.jpg" alt="Featured seasonal women's look collection">
+              <div class="featured-look-caption">
+                <span>Featured Edit</span>
+                <strong>Modern Capsule &amp; Fit</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Pre-Footer Banner -->
+      <section class="prefooter-banner-section" aria-label="Member Access">
+        <div class="section-container">
+          <div class="prefooter-box">
+            <p class="prefooter-text">
+              Sign in to access your saved wishlist, cart items, and personalized Fitly wardrobe experience.
+            </p>
+            <a href="pages/signin.html" class="prefooter-btn">Sign In To Fitly</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"></button>
+  <script src="js/storage.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    (function () {
+      const grid = document.getElementById("testimonialsGrid");
+      const prevBtn = document.getElementById("testimonialsPrev");
+      const nextBtn = document.getElementById("testimonialsNext");
+      const dotsWrap = document.getElementById("testimonialsDots");
+
+      if (!grid || !prevBtn || !nextBtn) return;
+
+      const cards = Array.from(grid.querySelectorAll(".testimonial-card"));
+      const visibleCount = 2;
+      const totalPages = Math.max(1, cards.length - visibleCount + 1);
+      let startIndex = 0;
+
+      if (dotsWrap) {
+        dotsWrap.innerHTML = "";
+        for (let i = 0; i < totalPages; i++) {
+          const dot = document.createElement("span");
+          dot.className = "testimonials-dot" + (i === 0 ? " is-active" : "");
+          dotsWrap.appendChild(dot);
+        }
+      }
+
+      const dots = dotsWrap ? Array.from(dotsWrap.querySelectorAll(".testimonials-dot")) : [];
+
+      function renderTestimonials() {
+        cards.forEach((card, idx) => {
+          const isVisible = idx >= startIndex && idx < startIndex + visibleCount;
+          card.style.display = isVisible ? "flex" : "none";
+        });
+
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle("is-active", idx === startIndex);
+        });
+      }
+
+      prevBtn.addEventListener("click", () => {
+        startIndex = startIndex > 0 ? startIndex - 1 : totalPages - 1;
+        renderTestimonials();
+      });
+
+      nextBtn.addEventListener("click", () => {
+        startIndex = startIndex < totalPages - 1 ? startIndex + 1 : 0;
+        renderTestimonials();
+      });
+
+      renderTestimonials();
+    })();
+  </script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const account = document.getElementById('homeAccount');
+
+    if (!account) return;
+
+    const loggedIn = typeof Store !== 'undefined' && Store.isLoggedIn();
+
+    if (loggedIn) {
+      account.innerHTML =
+        '<a href="pages/profile.html" class="cta-signup">Profile</a>' +
+        '<button type="button" class="cta" id="homeLogoutBtn">Sign Out</button>';
+    }
+
+    const logoutBtn = document.getElementById('homeLogoutBtn');
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        Store.logout();
+        window.location.href = 'index.html';
+      });
+    }
+  });
+</script>
+
+<script src="js/landing.js"></script>
+</body>
+</html>

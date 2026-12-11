@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Your Fit Profile · Fitly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;700&family=Playfair+Display+SC&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/auth.css">
+</head>
+<body data-root="..">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">Fitly</a>
+      <p class="topbar-tag">Style that knows your size</p>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch between light and dark mode"></button>
+    </div>
+  </header>
+
+  <main class="auth">
+    <aside class="side guide">
+      <img src="../assets/images/fit-profile-side.jpg" alt="" onerror="this.remove()">
+      <div class="side-text">
+        <h2>How to measure</h2>
+        <ul class="tips">
+          <li data-measure="height"><strong>Height</strong>Stand straight, without shoes. Measure from the floor to the top of your head.</li>
+          <li data-measure="bust"><strong>Bust</strong>Around the fullest part of your chest. Keep the tape level and snug.</li>
+          <li data-measure="waist"><strong>Waist</strong>Around the narrowest part of your torso, just above the belly button.</li>
+          <li data-measure="hips"><strong>Hips</strong>Around the fullest part of your hips, with your feet together.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <ol class="steps" aria-label="Sign-up progress" id="stepsBar">
+        <li class="is-done">Account</li>
+        <li class="is-active">Fit profile</li>
+      </ol>
+
+      <form id="fitForm" novalidate>
+        <h1>Create Your Fit Profile</h1>
+        <p class="lead">We use these to recommend a size on every product. You can edit them later in your profile.</p>
+
+        <div id="formError" class="form-error" role="alert"></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="height">Height</label>
+            <div class="input-wrap">
+              <input type="number" id="height" name="height" inputmode="decimal" min="120" max="220" step="0.5" placeholder="165">
+              <span class="unit">cm</span>
+            </div>
+            <p class="error" id="height-error"></p>
+          </div>
+          <div class="field">
+            <label for="bust">Bust</label>
+            <div class="input-wrap">
+              <input type="number" id="bust" name="bust" inputmode="decimal" min="60" max="150" step="0.5" placeholder="90">
+              <span class="unit">cm</span>
+            </div>
+            <p class="error" id="bust-error"></p>
+          </div>
+          <div class="field">
+            <label for="waist">Waist</label>
+            <div class="input-wrap">
+              <input type="number" id="waist" name="waist" inputmode="decimal" min="45" max="140" step="0.5" placeholder="72">
+              <span class="unit">cm</span>
+            </div>
+            <p class="error" id="waist-error"></p>
+          </div>
+          <div class="field">
+            <label for="hips">Hips</label>
+            <div class="input-wrap">
+              <input type="number" id="hips" name="hips" inputmode="decimal" min="60" max="160" step="0.5" placeholder="98">
+              <span class="unit">cm</span>
+            </div>
+            <p class="error" id="hips-error"></p>
+          </div>
+        </div>
+
+        <div class="estimate is-empty" id="estimate" aria-live="polite">
+          <strong id="estimateSize">–</strong>
+          <p id="estimateText">Enter your bust, waist and hips to see your estimated size.</p>
+        </div>
+
+        <div class="field" role="radiogroup" aria-labelledby="fitLabel">
+          <span class="group-label" id="fitLabel">Preferred fit</span>
+          <div class="segmented">
+            <input type="radio" name="fit" id="fit-slim" value="Slim"><label for="fit-slim">Slim<small>Close to the body</small></label>
+            <input type="radio" name="fit" id="fit-regular" value="Regular"><label for="fit-regular">Regular<small>True to size</small></label>
+            <input type="radio" name="fit" id="fit-relaxed" value="Relaxed"><label for="fit-relaxed">Relaxed<small>Roomy and loose</small></label>
+          </div>
+          <p class="error" id="fit-error"></p>
+        </div>
+
+        <div class="field">
+          <span class="group-label" id="interestsLabel">What do you like to shop?</span>
+          <div class="chips" role="group" aria-labelledby="interestsLabel">
+            <input type="checkbox" name="interests" id="i-dresses" value="Dresses"><label for="i-dresses">Dresses</label>
+            <input type="checkbox" name="interests" id="i-modest" value="Modest wear"><label for="i-modest">Modest wear</label>
+            <input type="checkbox" name="interests" id="i-street" value="Streetwear"><label for="i-street">Streetwear</label>
+            <input type="checkbox" name="interests" id="i-active" value="Activewear"><label for="i-active">Activewear</label>
+            <input type="checkbox" name="interests" id="i-formal" value="Formal"><label for="i-formal">Formal</label>
+            <input type="checkbox" name="interests" id="i-casual" value="Casual"><label for="i-casual">Casual</label>
+            <input type="checkbox" name="interests" id="i-acc" value="Accessories"><label for="i-acc">Accessories</label>
+            <input type="checkbox" name="interests" id="i-shoes" value="Shoes"><label for="i-shoes">Shoes</label>
+          </div>
+          <p class="hint">Pick at least one. We'll use it for the "For You" section on the shop page.</p>
+          <p class="error" id="interests-error"></p>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Save fit profile</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/auth.js"></script>
+</body>
+</html>

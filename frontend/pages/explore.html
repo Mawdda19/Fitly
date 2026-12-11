@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a curated edit of women's fashion, chosen for your style and fit.">
+  <title>Explore · Fitly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display+SC&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/explore.css">
+  <link rel="stylesheet" href="../css/details.css">
+</head>
+<body data-root=".." data-active="explore">
+  <div id="site-header"></div>
+
+  <main class="explore-page">
+    <section class="explore-intro" aria-labelledby="explore-title">
+      <div class="intro-copy">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> Your style, in good company</p>
+        <h1 id="explore-title">A little <em>inspiration</em><br>for your next look.</h1>
+        <p class="intro-description" id="introDescription">A fresh edit of pieces to save, style, and make your own.</p>
+        <a class="text-link" href="#the-edit">Find your next favourite <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="intro-art" aria-hidden="true">
+        <div class="art-photo"><img src="../assets/images/featured-look.jpg" alt=""></div>
+        <span class="art-note">Made for<br>your kind of lovely</span>
+        <span class="art-star art-star-one">✳</span><span class="art-star art-star-two">✧</span>
+      </div>
+      <div class="intro-bottom"><span>CURATED WITH CARE</span><span>STYLE THAT KNOWS YOUR SIZE</span><span>✳</span></div>
+    </section>
+
+    <section class="edit-section" id="the-edit" aria-labelledby="edit-title">
+      <div class="edit-heading">
+        <div><p class="eyebrow">The edit</p><h2 id="edit-title">Pieces with <em>personality</em></h2></div>
+        <p id="resultCount" class="result-count" aria-live="polite"></p>
+      </div>
+
+      <div class="toolbar" aria-label="Product filters">
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search the edit" aria-label="Search products"></label>
+        <div class="category-tabs" role="group" aria-label="Filter by category" id="categoryTabs">
+          <button class="category-tab is-active" type="button" data-category="All">All pieces</button>
+          <button class="category-tab" type="button" data-category="Dresses">Dresses</button>
+          <button class="category-tab" type="button" data-category="Modest wear">Modest</button>
+          <button class="category-tab" type="button" data-category="Streetwear">Streetwear</button>
+          <button class="category-tab" type="button" data-category="Accessories">Accessories</button>
+          <button class="category-tab" type="button" data-category="Bags">Bags</button>
+          <button class="category-tab" type="button" data-category="Wedding">Wedding</button>
+          <button class="category-tab" type="button" data-category="Bride maids">Bride maids</button>
+          <button class="category-tab" type="button" data-category="Flowers">Flowers</button>
+          <button class="category-tab" type="button" data-category="Sportswear">Sportswear</button>
+        </div>
+          <div class="sort-control"><span class="sort-caption">Sort</span><div class="sort-select" id="sortSelect"><button class="sort-trigger" id="sortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortMenu"><span id="sortCurrent">Curated</span><span class="sort-chevron" aria-hidden="true"></span></button><div class="sort-menu" id="sortMenu" role="listbox" aria-label="Sort products" hidden><button type="button" role="option" aria-selected="true" tabindex="-1" data-sort="curated">Curated</button><button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="price-low">Price: low to high</button><button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="price-high">Price: high to low</button><button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="rating">Top rated</button></div></div></div>
+      </div>
+
+      <div class="for-you-note" id="forYouNote" hidden><span aria-hidden="true">✦</span><p><strong>Picked with you in mind</strong><br>Matched to your style and fit profile. Sold-out pieces stay here so you can keep them on your radar.</p></div>
+      <div class="product-grid" id="productGrid" aria-live="polite"></div>
+      <div class="empty-state" id="emptyState" hidden><span aria-hidden="true">✧</span><h3>No pieces found just yet</h3><p>Try a different search or category to find your next favourite.</p></div>
+    </section>
+
+    <section class="closing-note" aria-label="Fitly styling note"><span aria-hidden="true">✳</span><p>Good style should feel like <em>you.</em></p><a href="../pages/fit-profile.html">Enhance your fit profile →</a></section>
+  </main>
+
+
+  <div id="productDetailsMount">
+    <section
+      class="product-dialog"
+      id="productDialog"
+      aria-hidden="true"
+      aria-label="Product details"
+    >
+      <!-- Backdrop and animated details-page stars -->
+      <button
+        class="dialog-scrim"
+        type="button"
+        data-close-dialog
+        aria-label="Close product details"
+      ></button>
+
+      <span class="detail-star detail-star-one" aria-hidden="true">✦</span>
+      <span class="detail-star detail-star-two" aria-hidden="true">✧</span>
+      <span class="detail-star detail-star-three" aria-hidden="true">✳</span>
+
+      <!-- Product details dialog -->
+      <article class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <!-- Dialog controls -->
+        <button
+          class="dialog-close"
+          id="detailsClose"
+          type="button"
+          data-close-dialog
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <button
+          class="details-theme-toggle"
+          id="detailsThemeToggle"
+          type="button"
+          aria-label="Switch theme"
+        ></button>
+
+        <!-- Product image -->
+        <div class="dialog-image-wrap">
+          <img id="dialogImage" src="" alt="">
+        </div>
+
+        <!-- Product information and options -->
+        <div class="dialog-copy">
+          <p class="eyebrow" id="dialogCategory"></p>
+          <h2 id="dialogTitle"></h2>
+
+          <div class="dialog-rating" aria-label="Product rating">
+            <span aria-hidden="true">★★★★★</span>
+            <strong id="dialogRating"></strong>
+            <small id="dialogReviews"></small>
+          </div>
+
+          <p class="dialog-price" id="dialogPrice"></p>
+          <p class="dialog-description" id="dialogDescription"></p>
+          <p class="dialog-stock" id="dialogStock" aria-live="polite"></p>
+
+          <div class="dialog-option" id="dialogColorOption">
+            <div class="dialog-option-heading">
+              <span>Colour</span>
+              <span id="dialogColorName"></span>
+            </div>
+            <div
+              class="color-swatches"
+              id="dialogColors"
+              role="group"
+              aria-label="Choose a colour"
+            ></div>
+          </div>
+
+          <div class="dialog-option" id="dialogSizeOption">
+            <div class="dialog-option-heading">
+              <label for="dialogSize">Size</label>
+              <button
+                class="size-chart-trigger"
+                id="sizeChartTrigger"
+                type="button"
+                aria-expanded="false"
+                aria-controls="sizeChart"
+              >
+                Size guide
+              </button>
+            </div>
+            <select id="dialogSize" class="dialog-size"></select>
+            <p class="recommended-size" id="recommendedSize"></p>
+
+            <div class="size-chart" id="sizeChart" hidden>
+              <p>Size guide · measurements in cm</p>
+              <div class="size-chart-row">
+                <span>Size</span>
+                <span>Bust</span>
+                <span>Waist</span>
+                <span>Hips</span>
+              </div>
+              <div class="size-chart-row">
+                <span>S</span>
+                <span>84–88</span>
+                <span>66–70</span>
+                <span>90–94</span>
+              </div>
+              <div class="size-chart-row">
+                <span>M</span>
+                <span>89–94</span>
+                <span>71–76</span>
+                <span>95–100</span>
+              </div>
+              <div class="size-chart-row">
+                <span>L</span>
+                <span>95–102</span>
+                <span>77–84</span>
+                <span>101–108</span>
+              </div>
+              <div class="size-chart-row">
+                <span>XL</span>
+                <span>103–110</span>
+                <span>85–92</span>
+                <span>109–116</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wishlist and cart actions -->
+          <div class="dialog-actions">
+            <button class="btn btn-solid" id="dialogAddCart" type="button">
+              Add to Cart
+            </button>
+            <button class="dialog-wishlist" id="dialogWishlist" type="button" aria-pressed="false">
+              ♡ <span>Save to Wishlist</span>
+            </button>
+          </div>
+
+          <p class="dialog-feedback" id="dialogFeedback" aria-live="polite"></p>
+          <p class="dialog-note">Thoughtfully chosen for your wardrobe · Free delivery on qualifying orders</p>
+        </div>
+      </article>
+    </section>
+  </div>
+  <div id="site-footer"></div>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme"></button>
+  <script src="../js/storage.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/explore.js"></script>
+  <script src="../js/details.js"></script>
+</body>
+</html>

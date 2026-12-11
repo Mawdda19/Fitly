@@ -1,0 +1,70 @@
+/* ===== Fitly design tokens =====
+   Everyone on the team: use var(--...) only. Never write a raw hex in your page CSS. */
+
+:root {
+  /* Palette (Light) */
+  --bg: #FAF6F4;
+  --surface: #FFFFFF;
+  --text: #23262D;
+  --accent: #800020;
+  --accent-hover: #5E0018;
+  --muted: #857A7C;
+  --border: #E8DEDB;
+  --accent-soft: #F3E3E7;
+
+  /* Fixed Hero colors (same in Light & Dark like Figma) */
+  --on-hero: #FFFFFF;
+  --hero-btn-bg: #FFFFFF;
+  --hero-btn-text: #23262D;
+  --hero-line: rgba(255, 255, 255, 0.14);
+  --hero-overlay: rgba(0, 0, 0, 0.58);
+
+  /* Fixed Footer colors (white top / dark bottom bar) */
+  --footer-top-bg: #FFFFFF;
+  --footer-top-text: #23262D;
+  --footer-bottom-bg: #23262D;
+  --footer-bottom-text: #FFFFFF;
+  --footer-social-bg: #FFFFFF;
+  --footer-social-icon: #23262D;
+
+  /* Fonts */
+  --font-logo: 'Playfair Display SC', serif;
+  --font-nav: 'EB Garamond', serif;
+  --font-heading: 'Roslindale', 'Playfair Display', serif; /* Roslindale is paid: fallback Playfair Display */
+  --font-body: 'Manrope', sans-serif;
+
+  /* Spacing scale */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 48px;
+
+  --radius: 0px; /* Figma button has no radius */
+}
+
+[data-theme="dark"] {
+  --bg: #1C1A1B;
+  --surface: #272425;
+  --text: #F5EEEC;
+  --accent: #C2506B;
+  --accent-hover: #D96F88;
+  --muted: #A89B9E;
+  --border: #3A3536;
+  --accent-soft: #3A2229;
+
+  /* Keep Hero identical in Dark mode */
+  --on-hero: #FFFFFF;
+  --hero-btn-bg: #FFFFFF;
+  --hero-btn-text: #23262D;
+  --hero-line: rgba(255, 255, 255, 0.14);
+  --hero-overlay: rgba(0, 0, 0, 0.58);
+
+  /* Keep Footer identical in Dark mode (white top / dark bottom bar) */
+  --footer-top-bg: #FFFFFF;
+  --footer-top-text: #23262D;
+  --footer-bottom-bg: #23262D;
+  --footer-bottom-text: #FFFFFF;
+  --footer-social-bg: #FFFFFF;
+  --footer-social-icon: #23262D;
+}

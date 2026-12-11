@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | Fitly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display+SC&family=Playfair+Display:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/profile.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body data-root=".." data-active="profile">
+  <div id="site-header"></div>
+
+  <main class="profile-page">
+    <section class="profile-container">
+
+      <!-- Heading -->
+      <div class="profile-heading">
+        <p class="profile-eyebrow">YOUR ACCOUNT</p>
+        <h1>My Profile</h1>
+        <p class="profile-description">Your details, measurements and purchase history, all in one place.</p>
+      </div>
+
+      <!-- Not signed in -->
+      <div class="profile-state" id="profileGuest" hidden>
+        <h2>Sign in to see your profile</h2>
+        <p>Your measurements, wishlist and orders are saved to your account.</p>
+        <div class="profile-state-actions">
+          <a href="signin.html" class="profile-btn profile-btn-primary">Sign In</a>
+          <a href="signup.html" class="profile-btn profile-btn-ghost">Create an Account</a>
+        </div>
+      </div>
+
+      <!-- Signed in -->
+      <div class="profile-layout" id="profileLayout" hidden>
+
+        <!-- Sidebar -->
+        <aside class="profile-side">
+          <div class="profile-card profile-user">
+            <div class="profile-avatar" id="profileAvatar" aria-hidden="true">F</div>
+            <h2 id="sideName">Your name</h2>
+            <p class="profile-user-email" id="sideEmail"></p>
+            <p class="profile-user-since" id="sideSince"></p>
+
+            <ul class="profile-stats" aria-label="Account summary">
+              <li><strong id="statOrders">0</strong><span>Orders</span></li>
+              <li><strong id="statWishlist">0</strong><span>Wishlist</span></li>
+              <li><strong id="statCart">0</strong><span>In cart</span></li>
+            </ul>
+          </div>
+
+          <nav class="profile-card profile-nav" aria-label="Profile sections">
+            <a href="#details">Personal details</a>
+            <a href="#fit">Fit profile</a>
+            <a href="#orders">Purchase history</a>
+            <a href="#security">Password</a>
+            <button type="button" class="profile-nav-logout" id="profileLogout">Log out</button>
+          </nav>
+        </aside>
+
+        <!-- Main column -->
+        <div class="profile-main">
+
+          <div id="profileMessage" class="profile-message" role="status" aria-live="polite" hidden></div>
+
+          <!-- Personal details -->
+          <section class="profile-card profile-section" id="details" aria-labelledby="detailsTitle">
+            <div class="profile-section-head">
+              <h2 id="detailsTitle">Personal details</h2>
+            </div>
+            <form id="detailsForm" novalidate>
+              <div id="detailsError" class="form-error" role="alert"></div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="name">Full name</label>
+                  <input type="text" id="name" name="name" autocomplete="name">
+                  <p class="error" id="name-error"></p>
+                </div>
+                <div class="field">
+                  <label for="email">Email</label>
+                  <input type="email" id="email" name="email" autocomplete="email">
+                  <p class="error" id="email-error"></p>
+                </div>
+              </div>
+              <div class="profile-actions">
+                <button type="submit" class="profile-btn profile-btn-primary">Save changes</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Fit profile -->
+          <section class="profile-card profile-section" id="fit" aria-labelledby="fitTitle">
+            <div class="profile-section-head">
+              <h2 id="fitTitle">Fit profile</h2>
+              <a href="fit-profile.html?next=profile.html" class="profile-link" id="fitEditLink">Edit measurements</a>
+            </div>
+
+            <!-- Filled by profile.js -->
+            <div id="fitSummary"></div>
+          </section>
+
+          <!-- Purchase history -->
+          <section class="profile-card profile-section" id="orders" aria-labelledby="ordersTitle">
+            <div class="profile-section-head">
+              <h2 id="ordersTitle">Purchase history <span id="ordersCount">(0)</span></h2>
+            </div>
+
+            <div class="profile-empty" id="ordersEmpty" hidden>
+              <p>You have not placed any orders yet.</p>
+              <a href="explore.html" class="profile-btn profile-btn-primary">Start Shopping</a>
+            </div>
+
+            <ul class="order-list" id="ordersList"></ul>
+          </section>
+
+          <!-- Password -->
+          <section class="profile-card profile-section" id="security" aria-labelledby="securityTitle">
+            <div class="profile-section-head">
+              <h2 id="securityTitle">Change password</h2>
+            </div>
+            <form id="passwordForm" novalidate>
+              <div id="passwordError" class="form-error" role="alert"></div>
+
+              <div class="field">
+                <label for="currentPassword">Current password</label>
+                <div class="input-wrap">
+                  <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password">
+                  <button type="button" class="toggle-pw" data-target="currentPassword" aria-label="Show password">Show</button>
+                </div>
+                <p class="error" id="currentPassword-error"></p>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="newPassword">New password</label>
+                  <div class="input-wrap">
+                    <input type="password" id="newPassword" name="newPassword" autocomplete="new-password">
+                    <button type="button" class="toggle-pw" data-target="newPassword" aria-label="Show password">Show</button>
+                  </div>
+                  <p class="error" id="newPassword-error"></p>
+                </div>
+                <div class="field">
+                  <label for="confirmPassword">Confirm new password</label>
+                  <div class="input-wrap">
+                    <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password">
+                    <button type="button" class="toggle-pw" data-target="confirmPassword" aria-label="Show password">Show</button>
+                  </div>
+                  <p class="error" id="confirmPassword-error"></p>
+                </div>
+              </div>
+
+              <p class="profile-hint">At least 8 characters, with a letter, a number and a special character.</p>
+              <div class="profile-actions">
+                <button type="submit" class="profile-btn profile-btn-primary">Update password</button>
+              </div>
+            </form>
+          </section>
+
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme"></button>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/profile.js"></script>
+</body>
+</html>

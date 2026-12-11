@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account · Fitly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;700&family=Playfair+Display+SC&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/auth.css">
+</head>
+<body data-root="..">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">Fitly</a>
+      <p class="topbar-tag">Style that knows your size</p>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch between light and dark mode"></button>
+    </div>
+  </header>
+
+  <main class="auth">
+    <aside class="side" aria-hidden="true">
+      <img src="../assets/images/signup-side.jpg" alt="" onerror="this.remove()">
+      <div class="side-text">
+        <h2>Find the fit that is yours.</h2>
+        <p>Create an account and save your style for every visit.</p>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <ol class="steps" aria-label="Sign-up progress">
+        <li class="is-active" id="label-1">Account</li>
+        <li id="label-2">Fit profile</li>
+      </ol>
+
+      <form id="signupForm" novalidate>
+        <div id="formError" class="form-error" role="alert"></div>
+
+        <!-- STEP 1: account -->
+        <div class="step">
+          <h1>Create your account</h1>
+          <p class="lead">Next, you will add your measurements on the fit profile page.</p>
+
+          <div class="field">
+            <label for="name">Full name</label>
+            <input type="text" id="name" name="name" autocomplete="name" placeholder="Hanaa Ahmed">
+            <p class="error" id="name-error"></p>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com">
+            <p class="error" id="email-error"></p>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="password" name="password" autocomplete="new-password" placeholder="At least 8 characters">
+              <button type="button" class="toggle-pw" data-target="password" aria-label="Show password">Show</button>
+            </div>
+            <p class="hint">At least 8 characters, with a letter, a number and a special character (like ! or @).</p>
+            <p class="error" id="password-error"></p>
+          </div>
+          <div class="field">
+            <label for="confirm">Confirm password</label>
+            <div class="input-wrap">
+              <input type="password" id="confirm" name="confirm" autocomplete="new-password">
+              <button type="button" class="toggle-pw" data-target="confirm" aria-label="Show password">Show</button>
+            </div>
+            <p class="error" id="confirm-error"></p>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn primary">Create account</button>
+          </div>
+          <p class="switch">Already have an account? <a href="../pages/signin.html">Sign in</a></p>
+        </div>
+
+      </form>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/auth.js"></script>
+</body>
+</html>

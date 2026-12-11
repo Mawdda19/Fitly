@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart &amp; Checkout | Fitly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/cart.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body data-root=".." data-active="cart">
+  <div id="site-header"></div>
+
+  <main class="cart-page">
+    <section class="cart-container">
+
+      <!-- Heading -->
+      <div class="cart-heading">
+        <p class="cart-eyebrow">YOUR SHOPPING BAG</p>
+        <h1 id="pageTitle">My Cart</h1>
+        <ol class="cart-steps" id="cartSteps" aria-label="Checkout progress">
+          <li class="is-current" data-step="1">Cart</li>
+          <li data-step="2">Checkout</li>
+          <li data-step="3">Confirmation</li>
+        </ol>
+      </div>
+
+      <!-- Not signed in -->
+      <div class="cart-state" id="stateGuest" hidden>
+        <h2>Sign in to see your cart</h2>
+        <p>Your cart is saved to your account, so you will find it right where you left it.</p>
+        <a href="signin.html" class="cart-btn cart-btn-primary">Sign In</a>
+      </div>
+
+      <!-- Empty cart -->
+      <div class="cart-state" id="stateEmpty" hidden>
+        <h2>Your cart is empty</h2>
+        <p>Find a look you love on Explore, or move your wishlist favourites here.</p>
+        <div class="cart-state-actions">
+          <a href="explore.html" class="cart-btn cart-btn-primary">Continue Shopping</a>
+          <a href="wishlist.html" class="cart-btn cart-btn-ghost">Go to Wishlist</a>
+        </div>
+      </div>
+
+      <!-- Step 1 + 2 layout -->
+      <div class="cart-layout" id="cartLayout" hidden>
+
+        <div class="cart-main">
+
+          <div id="cartMessage" class="cart-message" role="status" aria-live="polite" hidden></div>
+
+          <!-- STEP 1: Cart items -->
+          <div id="stepCart">
+            <div class="cart-toolbar">
+              <h2>Items <span id="itemCount">(0)</span></h2>
+              <button type="button" class="cart-link-btn" id="clearCart">Clear cart</button>
+            </div>
+            <ul class="cart-list" id="cartList"></ul>
+            <div class="cart-continue">
+              <a href="explore.html">← Continue Shopping</a>
+            </div>
+          </div>
+
+          <!-- STEP 2: Checkout form -->
+          <form id="checkoutForm" class="checkout-form" novalidate hidden>
+            <div id="formError" class="form-error" role="alert"></div>
+
+            <fieldset>
+              <legend>Delivery address</legend>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="fullName">Full name</label>
+                  <input type="text" id="fullName" name="fullName" autocomplete="name">
+                  <p class="error" id="fullName-error"></p>
+                </div>
+                <div class="field">
+                  <label for="phone">Mobile number</label>
+                  <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="01XXXXXXXXX" inputmode="numeric">
+                  <p class="error" id="phone-error"></p>
+                </div>
+              </div>
+              <div class="field">
+                <label for="address">Street address</label>
+                <input type="text" id="address" name="address" autocomplete="street-address" placeholder="Street, building, apartment">
+                <p class="error" id="address-error"></p>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="city">City</label>
+                  <select id="city" name="city">
+                    <option value="">Select city</option>
+                    <option>Alexandria</option>
+                    <option>Cairo</option>
+                    <option>Giza</option>
+                    <option>Mansoura</option>
+                    <option>Tanta</option>
+                    <option>Port Said</option>
+                    <option>Suez</option>
+                    <option>Other</option>
+                  </select>
+                  <p class="error" id="city-error"></p>
+                </div>
+                <div class="field">
+                  <label for="notes">Delivery notes <span class="optional">(optional)</span></label>
+                  <input type="text" id="notes" name="notes" placeholder="e.g. Call before arriving">
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Payment method</legend>
+              <div class="pay-options" role="radiogroup" aria-label="Payment method">
+                <label class="pay-option">
+                  <input type="radio" name="payment" value="Cash on Delivery" checked>
+                  <span><strong>Cash on Delivery</strong><small>Pay when your order arrives</small></span>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="payment" value="Credit / Debit Card">
+                  <span><strong>Credit / Debit Card</strong><small>Visa, Mastercard, Meeza</small></span>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="payment" value="Mobile Wallet">
+                  <span><strong>Mobile Wallet</strong><small>Pay with the number above</small></span>
+                </label>
+              </div>
+
+              <div class="card-fields" id="cardFields" hidden>
+                <div class="field">
+                  <label for="cardNumber">Card number</label>
+                  <input type="text" id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19">
+                  <p class="error" id="cardNumber-error"></p>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="cardExpiry">Expiry (MM/YY)</label>
+                    <input type="text" id="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5">
+                    <p class="error" id="cardExpiry-error"></p>
+                  </div>
+                  <div class="field">
+                    <label for="cardCvv">CVV</label>
+                    <input type="password" id="cardCvv" inputmode="numeric" autocomplete="cc-csc" maxlength="4">
+                    <p class="error" id="cardCvv-error"></p>
+                  </div>
+                </div>
+                <p class="card-note">Demo only: card details are checked but never saved.</p>
+              </div>
+            </fieldset>
+
+            <div class="checkout-actions">
+              <button type="button" class="cart-btn cart-btn-ghost" id="backToCart">← Back to Cart</button>
+              <button type="submit" class="cart-btn cart-btn-primary" id="confirmOrder">Confirm Order</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Order summary -->
+        <aside class="summary" aria-label="Order summary">
+          <h2>Order Summary</h2>
+
+          <div class="promo" id="promoBox">
+            <label for="promoInput">Promo code</label>
+            <div class="promo-row">
+              <input type="text" id="promoInput" placeholder="FITLY10" autocomplete="off">
+              <button type="button" id="applyPromo" class="cart-btn cart-btn-ghost">Apply</button>
+            </div>
+            <p class="promo-msg" id="promoMsg"></p>
+          </div>
+
+          <dl class="summary-rows">
+            <div><dt>Subtotal</dt><dd id="sumSubtotal">EGP 0</dd></div>
+            <div><dt>Shipping</dt><dd id="sumShipping">EGP 0</dd></div>
+            <div id="discountRow" hidden><dt>Discount</dt><dd id="sumDiscount">- EGP 0</dd></div>
+            <div class="summary-total"><dt>Total</dt><dd id="sumTotal">EGP 0</dd></div>
+          </dl>
+          <p class="summary-note" id="shipNote"></p>
+
+          <button type="button" class="cart-btn cart-btn-primary cart-btn-block" id="goCheckout">Proceed to Checkout</button>
+        </aside>
+      </div>
+
+      <!-- STEP 3: Confirmation -->
+      <div class="confirmation" id="stateDone" hidden>
+        <div class="confirm-icon" aria-hidden="true">✓</div>
+        <h2>Thank you, your order is confirmed</h2>
+        <p class="confirm-sub">Order <strong id="doneId"></strong> · <span id="doneDate"></span></p>
+
+        <ul class="confirm-items" id="doneItems"></ul>
+
+        <dl class="summary-rows confirm-rows">
+          <div><dt>Subtotal</dt><dd id="doneSubtotal"></dd></div>
+          <div><dt>Shipping</dt><dd id="doneShipping"></dd></div>
+          <div id="doneDiscountRow" hidden><dt>Discount</dt><dd id="doneDiscount"></dd></div>
+          <div class="summary-total"><dt>Total</dt><dd id="doneTotal"></dd></div>
+        </dl>
+
+        <div class="confirm-meta">
+          <p><strong>Delivering to:</strong> <span id="doneAddress"></span></p>
+          <p><strong>Payment:</strong> <span id="donePayment"></span></p>
+          <p><strong>Status:</strong> <span id="doneStatus"></span></p>
+        </div>
+
+        <div class="cart-state-actions">
+          <a href="profile.html" class="cart-btn cart-btn-primary">View Purchase History</a>
+          <a href="explore.html" class="cart-btn cart-btn-ghost">Continue Shopping</a>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme"></button>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/catalog.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/cart.js"></script>
+</body>
+</html>
