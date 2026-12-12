@@ -1,6 +1,11 @@
-console.log("Landing JS is working");
-
 const API_URL = "http://localhost:5000/api/products";
+
+const landingTags = [
+  "Chic Street",
+  "Blazer Edit",
+  "Soirée Glam",
+  "Effortless Daily"
+];
 
 async function loadLandingProducts() {
   const grid = document.getElementById("landingProducts");
@@ -18,24 +23,39 @@ async function loadLandingProducts() {
 
     const products = await response.json();
 
+    if (!Array.isArray(products)) {
+      throw new Error("Invalid products response");
+    }
+
     grid.replaceChildren();
 
-    if (products.length === 0) {
+    const landingProducts = landingTags
+      .map((tag) =>
+        products.find((product) => product.landingTag === tag)
+      )
+      .filter(Boolean);
+
+    if (landingProducts.length === 0) {
       grid.textContent = "No products available.";
       return;
     }
 
-    products.slice(0, 4).forEach((product) => {
+    landingProducts.forEach((product) => {
       const card = document.createElement("article");
       card.className = "visual-card";
 
       const image = document.createElement("img");
-      image.src = product.image;
-      image.alt = product.name;
+
+      image.src = product.image.replace(
+        /^\.\.\/assets\//,
+        "assets/"
+      );
+
+      image.alt = product.imageAlt || product.name;
 
       const tag = document.createElement("span");
       tag.className = "visual-tag";
-      tag.textContent = product.name;
+      tag.textContent = product.landingTag || product.name;
 
       card.append(image, tag);
       grid.appendChild(card);
