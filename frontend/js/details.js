@@ -1,5 +1,11 @@
 // Product details dialog behavior. It shares Explore's document and theme state.
-(function () {
+(async function () {
+  try {
+    await window.FitlyCatalogReady;
+  } catch (error) {
+    console.error('Product details are unavailable because the API could not be reached:', error);
+    return;
+  }
   const grid = document.getElementById('productGrid');
   const dialog = document.getElementById('productDialog');
   const get = function (id) { return document.getElementById(id); };

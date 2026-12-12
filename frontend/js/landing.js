@@ -1,6 +1,4 @@
-console.log("Landing JS is working");
-
-const API_URL = "http://localhost:5000/api/products";
+const API_URL = (window.FITLY_API_BASE || "http://localhost:5000") + "/api/products?landing=true";
 
 async function loadLandingProducts() {
   const grid = document.getElementById("landingProducts");
@@ -30,12 +28,12 @@ async function loadLandingProducts() {
       card.className = "visual-card";
 
       const image = document.createElement("img");
-      image.src = product.image;
+      image.src = new URL(product.image, new URL("pages/", window.location.href)).href;
       image.alt = product.name;
 
       const tag = document.createElement("span");
       tag.className = "visual-tag";
-      tag.textContent = product.name;
+      tag.textContent = product.landingTag || product.name;
 
       card.append(image, tag);
       grid.appendChild(card);

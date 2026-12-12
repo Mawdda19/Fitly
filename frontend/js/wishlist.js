@@ -1,6 +1,6 @@
 
 // Wishlist Page
-(function () {
+(async function () {
   console.log('Wishlist JS is running');
   // Get wishlist elements
   const wishlistGrid = document.getElementById('wishlistGrid');
@@ -11,7 +11,14 @@
   const statusMessage = document.getElementById('wishlistMessage');
 
   // Get products from the shared catalog
-  const products = window.FitlyCatalog || [];
+  let products;
+  try {
+    products = await window.FitlyCatalogReady;
+  } catch (error) {
+    console.error('Could not load wishlist products:', error);
+    wishlistGrid.textContent = 'Products could not be loaded. Please check the product API and try again.';
+    return;
+  }
 
   // Show action message
   function showMessage(message) {
@@ -319,6 +326,65 @@
   // Sort products when dropdown changes
   wishlistSort.addEventListener('change', function () {
     renderWishlist();
+  });
+
+  // Match Explore's accessible custom sort menu while keeping the select as
+  // the single source of truth for the existing wishlist sorting logic.
+  const sortRoot = document.getElementById('wishlistSortControl');
+  const sortTrigger = document.getElementById('wishlistSortTrigger');
+  const sortMenu = document.getElementById('wishlistSortMenu');
+  const sortCurrent = document.getElementById('wishlistSortCurrent');
+  function sortOptions() {
+    return Array.prototype.slice.call(sortMenu.querySelectorAll('[role="option"]'));
+  }
+  function closeSort(restoreFocus) {
+    sortMenu.hidden = true;
+    sortTrigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) sortTrigger.focus();
+  }
+  function openSort() {
+    sortMenu.hidden = false;
+    sortTrigger.setAttribute('aria-expanded', 'true');
+    const selected = sortMenu.querySelector('[aria-selected="true"]');
+    if (selected) selected.focus();
+  }
+  sortTrigger.addEventListener('click', function () {
+    if (sortMenu.hidden) openSort(); else closeSort(false);
+  });
+  sortMenu.addEventListener('click', function (event) {
+    const option = event.target.closest('[data-sort]');
+    if (!option) return;
+    wishlistSort.value = option.dataset.sort;
+    sortCurrent.textContent = option.textContent;
+    sortOptions().forEach(function (item) {
+      item.setAttribute('aria-selected', String(item === option));
+    });
+    closeSort(true);
+    wishlistSort.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  sortRoot.addEventListener('keydown', function (event) {
+    const options = sortOptions();
+    const currentIndex = options.indexOf(document.activeElement);
+    if (event.key === 'Escape' && !sortMenu.hidden) {
+      event.preventDefault(); closeSort(true); return;
+    }
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && sortMenu.hidden) {
+      event.preventDefault(); openSort(); return;
+    }
+    if (currentIndex < 0) return;
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % options.length;
+    else if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + options.length) % options.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = options.length - 1;
+    else return;
+    event.preventDefault(); options[nextIndex].focus();
+  });
+  sortRoot.addEventListener('focusout', function (event) {
+    if (!sortRoot.contains(event.relatedTarget)) closeSort(false);
+  });
+  document.addEventListener('click', function (event) {
+    if (!sortRoot.contains(event.target)) closeSort(false);
   });
 
   // Initial render

@@ -1,5 +1,19 @@
-(function () {
-  const products = window.FitlyCatalog || [];
+(async function () {
+  let products;
+  try {
+    products = await window.FitlyCatalogReady;
+  } catch (error) {
+    console.error('Could not load cart products:', error);
+    const errorState = document.getElementById('stateEmpty');
+    if (errorState) {
+      errorState.querySelector('h2').textContent = 'Your cart could not be loaded';
+      errorState.querySelector('p').textContent = 'Please make sure the product API is running, then refresh this page.';
+      errorState.hidden = false;
+    }
+    const steps = document.getElementById('cartSteps');
+    if (steps) steps.hidden = true;
+    return;
+  }
 
   // ----- pricing rules -----
   const SHIPPING_FEE = 60;
@@ -376,5 +390,9 @@
     el.steps.hidden = false;
   }
 
-  document.addEventListener('DOMContentLoaded', render);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', render, { once: true });
+  } else {
+    render();
+  }
 })();

@@ -19,6 +19,7 @@
   line-height: 1;
   color: var(--accent);
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 .nav-toggle {
@@ -136,6 +137,7 @@
   line-height: 1;
   color: var(--footer-top-text);
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 .footer-list {

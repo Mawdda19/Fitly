@@ -1,8 +1,16 @@
-// Explore's catalog is a small frontend adapter: replace DEMO_PRODUCTS with the catalog API response later.
-(function () {
-  const DEMO_PRODUCTS = window.FitlyCatalog;
-
+// Explore loads product data from the backend API.
+(async function () {
   const grid = document.getElementById('productGrid');
+  let DEMO_PRODUCTS;
+  try {
+    DEMO_PRODUCTS = await window.FitlyCatalogReady;
+  } catch (error) {
+    console.error('Could not load Explore products:', error);
+    grid.innerHTML = '<div class="empty-state"><h3>Products are unavailable right now</h3><p>Please make sure the product API is running and try again.</p></div>';
+    return;
+  }
+  const allProducts = DEMO_PRODUCTS;
+
   const state = { category: 'All', query: '', sort: 'curated', selectedId: null };
   const user = typeof Store !== 'undefined' && Store.isLoggedIn() ? Store.getCurrentUser() : null;
   const wanted = user && Array.isArray(user.interests) ? user.interests.map(normalize) : [];
@@ -118,10 +126,35 @@
     if (state.selectedId) document.querySelector('[data-open-product="' + state.selectedId + '"]')?.focus();
   }
 
-  document.getElementById('categoryTabs').addEventListener('click', function (event) {
+  let categoryRequest = 0;
+  document.getElementById('categoryTabs').addEventListener('click', async function (event) {
     const button = event.target.closest('[data-category]'); if (!button) return;
     state.category = button.dataset.category;
-    document.querySelectorAll('.category-tab').forEach(function (tab) { tab.classList.toggle('is-active', tab === button); }); render();
+    document.querySelectorAll('.category-tab').forEach(function (tab) { tab.classList.toggle('is-active', tab === button); });
+    if (state.category === 'All') {
+      categoryRequest += 1;
+      DEMO_PRODUCTS = allProducts;
+      grid.removeAttribute('aria-busy');
+      render();
+      return;
+    }
+    const requestId = ++categoryRequest;
+    grid.setAttribute('aria-busy', 'true');
+    grid.innerHTML = '<p class="empty-state">Loading pieces…</p>';
+    try {
+      const response = await fetch(window.FITLY_API_BASE + '/api/products?category=' + encodeURIComponent(state.category));
+      if (!response.ok) throw new Error('Could not load this category.');
+      const categoryProducts = await response.json();
+      if (requestId !== categoryRequest) return;
+      DEMO_PRODUCTS = categoryProducts;
+      render();
+    } catch (error) {
+      if (requestId !== categoryRequest) return;
+      console.error('Could not filter products from the API:', error);
+      grid.innerHTML = '<div class="empty-state"><h3>Could not load this category</h3><p>Please try again.</p></div>';
+    } finally {
+      if (requestId === categoryRequest) grid.removeAttribute('aria-busy');
+    }
   });
   document.getElementById('searchInput').addEventListener('input', function (event) { state.query = event.target.value; render(); });
   const sortRoot = document.getElementById('sortSelect');

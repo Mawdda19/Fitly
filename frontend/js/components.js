@@ -42,7 +42,7 @@
       : '<a href="' + root + '/pages/signin.html" class="btn btn-solid">Sign In</a>';
 
     return '<header class="site-header">' +
-             '<a href="' + root + '/index.html" class="site-logo">Fitly</a>' +
+             '<a href="' + root + '/index.html" class="site-logo">FITLY</a>' +
              '<button class="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation"><span></span><span></span><span></span></button>' +
              '<nav class="site-navigation" id="siteNavigation" aria-label="Main navigation"><ul class="site-nav">' + links + '</ul></nav>' +
              '<div class="site-account">' + account + '</div>' +
@@ -61,7 +61,7 @@
   function footerHTML() {
     return '<footer class="site-footer">' +
       '<div class="footer-top"><div class="footer-inner">' +
-        '<a href="' + root + '/index.html" class="footer-logo">Fitly</a>' +
+        '<a href="' + root + '/index.html" class="footer-logo">FITLY</a>' +
         '<ul class="footer-list footer-col-1">' +
           '<li><a href="' + root + '/index.html">Home</a></li>' +
           '<li><a href="' + root + '/pages/explore.html">Explore</a></li>' +
