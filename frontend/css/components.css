@@ -385,3 +385,48 @@
     display: flex;
   }
 }
+
+
+/* Centered loading indicator shared across product and account pages. */
+.fitly-loading[hidden] { display: none !important; }
+
+.fitly-loading {
+  display: flex;
+  grid-column: 1 / -1;
+  min-height: 280px;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.fitly-loading__heart {
+  display: block;
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+  color: var(--accent);
+}
+
+.fitly-loading__heart path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fitly-heart-draw 1.6s ease-in-out infinite;
+}
+
+@keyframes fitly-heart-draw {
+  0% { stroke-dashoffset: 1; }
+  72%, 100% { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fitly-loading__heart path { animation: none; stroke-dashoffset: 0; }
+}

@@ -1,7 +1,7 @@
 // Product details dialog behavior. It shares Explore's document and theme state.
 (async function () {
   try {
-    await window.FitlyCatalogReady;
+    await window.loadFitlyCatalog();
   } catch (error) {
     console.error('Product details are unavailable because the API could not be reached:', error);
     return;
@@ -42,7 +42,7 @@
     const choices = palettes[product.category] || [];
     return choices.length ? choices[product.id.length % choices.length] : [];
   }
-  function open(product, card) {
+  function open(product) {
     if (!product) return;
     selectedProduct = product;
     const colorChoices = colorsFor(product);
@@ -55,9 +55,10 @@
     get('dialogRating').textContent = product.rating.toFixed(1);
     get('dialogReviews').textContent = '(' + (18 + product.id.length * 7) + ' reviews)';
     const recommended = window.FitlyRecommendedSize;
-    const noRecommendedFit = card && card.classList.contains('is-sold-out');
-    get('dialogStock').textContent = noRecommendedFit ? 'Out of stock in your recommended size' : product.sizes.length + (product.sizes.length === 1 ? ' size available' : ' sizes available');
-    get('dialogStock').classList.toggle('is-out', Boolean(noRecommendedFit));
+    const inventory = window.FitlyInventory.getStatus(product, recommended);
+    get('dialogStock').textContent = inventory.status;
+    get('dialogStock').classList.toggle('is-out', inventory.out);
+    get('dialogStock').classList.toggle('is-low', inventory.lowStock);
     get('dialogColorOption').hidden = !colorChoices.length;
     get('dialogColorName').textContent = colorChoices[0] ? colorChoices[0].name : '';
     get('dialogColors').innerHTML = colorChoices.map(function (color, index) {
@@ -71,16 +72,20 @@
     get('dialogSize').innerHTML =
       '<option value="">Select size</option>' +
       sizes.map(function (size) {
-        return '<option value="' + size + '">' + size + '</option>';
+        const stock = window.FitlyInventory.getStock(product, size);
+        const out = stock === 0;
+        const stockLabel = out ? ' — Out of stock' : (stock !== null && stock <= 3 ? ' — Only ' + stock + ' left' : '');
+        return '<option value="' + size + '"' + (out ? ' disabled' : '') + '>' + size + stockLabel + '</option>';
       }).join('');
-      const savedSize = Store.isLoggedIn() ? Store.getWishlistSize(product.id) : null;
-      if (savedSize && sizes.includes(savedSize)) {
-        get('dialogSize').value = savedSize;
-      }  
-    get('recommendedSize').textContent = recommended && sizes.includes(recommended) ? '✦ Recommended for you: ' + recommended : '';
+    const savedSize = Store.isLoggedIn() ? Store.getWishlistSize(product.id) : null;
+    if (savedSize && sizes.includes(savedSize) && window.FitlyInventory.getStock(product, savedSize) !== 0) {
+      get('dialogSize').value = savedSize;
+    }
+    const preferredAvailable = recommended && window.FitlyInventory.getStock(product, recommended) !== 0;
+    get('recommendedSize').textContent = preferredAvailable ? '✦ Recommended for you: ' + recommended : '';
     get('sizeChart').hidden = true;
     get('sizeChartTrigger').setAttribute('aria-expanded', 'false');
-    get('dialogAddCart').disabled = !product.sizes.length;
+    get('dialogAddCart').disabled = window.FitlyInventory.getAvailableSizes(product).length === 0;
     get('dialogFeedback').textContent = '';
     const saved = Store.isLoggedIn() && Store.getWishlist().includes(product.id);
     get('dialogWishlist').classList.toggle('is-saved', saved);
@@ -114,7 +119,7 @@
     event.stopImmediatePropagation();
     const trigger = card.querySelector('[data-open-product]');
     const product = trigger && window.FitlyCatalog.find(function (item) { return item.id === trigger.dataset.openProduct; });
-    open(product, card);
+    open(product);
   }, true);
   get('dialogColors').addEventListener('click', function (event) {
     const chosen = event.target.closest('.color-swatch'); if (!chosen) return;
@@ -122,6 +127,27 @@
       const active = swatch === chosen; swatch.classList.toggle('is-selected', active); swatch.setAttribute('aria-pressed', String(active));
     });
     get('dialogColorName').textContent = chosen.dataset.colorName;
+  });
+  get('dialogSize').addEventListener('change', function () {
+    if (!selectedProduct) return;
+    const size = get('dialogSize').value;
+    const stock = window.FitlyInventory.getStock(selectedProduct, size);
+    const status = get('dialogStock');
+    if (!size) {
+      const inventory = window.FitlyInventory.getStatus(selectedProduct, window.FitlyRecommendedSize);
+      status.textContent = inventory.status;
+      status.classList.toggle('is-out', inventory.out);
+      status.classList.toggle('is-low', inventory.lowStock);
+    } else if (stock === 0) {
+      status.textContent = 'Out of stock in size ' + size;
+      status.classList.add('is-out'); status.classList.remove('is-low');
+    } else if (stock !== null && stock <= 3) {
+      status.textContent = 'Only ' + stock + ' left in size ' + size;
+      status.classList.remove('is-out'); status.classList.add('is-low');
+    } else {
+      status.textContent = 'Available in size ' + size;
+      status.classList.remove('is-out', 'is-low');
+    }
   });
   get('sizeChartTrigger').addEventListener('click', function () {
     const chart = get('sizeChart'); chart.hidden = !chart.hidden;
@@ -163,6 +189,10 @@
     const size = get('dialogSize').value || (selectedProduct.sizes.includes('One size') ? 'One size' : null);
     if (!size) {
       get('dialogFeedback').textContent = 'Please select a size first';
+      return;
+    }
+    if (window.FitlyInventory.getStock(selectedProduct, size) === 0) {
+      get('dialogFeedback').textContent = 'That size is out of stock.';
       return;
     }
     const cart = Store.getCart();

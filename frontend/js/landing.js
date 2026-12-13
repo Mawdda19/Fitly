@@ -5,7 +5,7 @@ async function loadLandingProducts() {
 
   if (!grid) return;
 
-  grid.textContent = "Loading products...";
+  grid.innerHTML = '<div class="fitly-loading" role="status" aria-live="polite">' + window.FitlyLoadingContent() + '</div>';
 
   try {
     const response = await fetch(API_URL);

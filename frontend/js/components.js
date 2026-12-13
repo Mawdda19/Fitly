@@ -11,6 +11,10 @@
 //   </body>
 // Set data-active="explore" on <body> to highlight the current link.
 (function () {
+  window.FitlyLoadingContent = function () {
+    return '<svg class="fitly-loading__heart" viewBox="0 0 100 110" aria-hidden="true"><path d="M24 64 C11 52 7 39 11 27 C16 12 29 8 40 13 C49 17 54 26 56 37 C59 19 70 8 82 11 C96 14 101 27 97 40 C92 57 76 69 62 82 C52 91 45 100 42 106" pathLength="1" /></svg><span>Loading…</span>';
+  };
+
   const root = document.body.getAttribute('data-root') || '.';
   const active = document.body.getAttribute('data-active') || '';
 
@@ -21,15 +25,19 @@
     { key: 'cart',     label: 'Cart',     href: root + '/pages/cart.html' }
   ];
 
+  function getActiveUser() {
+    return typeof Store === 'undefined' ? null : Store.getCurrentUser();
+  }
+
   function cartCount() {
     try {
-      return (typeof Store !== 'undefined' && Store.isLoggedIn())
+      return getActiveUser()
         ? Store.getCart().reduce(function (n, i) { return n + (i.qty || 1); }, 0) : 0;
     } catch (e) { return 0; }
   }
 
   function headerHTML() {
-    const loggedIn = typeof Store !== 'undefined' && Store.isLoggedIn();
+    const loggedIn = !!getActiveUser();
     const count = cartCount();
     const links = LINKS.map(function (l) {
       const badge = (l.key === 'cart' && count > 0) ? ' <span class="badge">' + count + '</span>' : '';

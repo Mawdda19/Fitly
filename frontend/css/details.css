@@ -166,9 +166,8 @@
   font-size: 0.8rem;
 }
 
-.dialog-stock.is-out {
-  color: var(--accent);
-}
+.dialog-stock.is-out { color: var(--muted); }
+.dialog-stock.is-low { color: var(--accent); }
 
 /* Colour and size options */
 .dialog-option {

@@ -10,12 +10,28 @@
   const moveAllButton = document.getElementById('moveAllToCart');
   const statusMessage = document.getElementById('wishlistMessage');
 
+  // An empty wishlist needs no catalog data, so show it without waiting for the API.
+  if (Store.getWishlist().length === 0) {
+    wishlistCount.textContent = '(0)';
+    wishlistEmpty.hidden = false;
+    wishlistGrid.hidden = true;
+    moveAllButton.disabled = true;
+    return;
+  }
+
+  // Show a centered loading indicator while product details are fetched.
+  wishlistEmpty.hidden = true;
+  wishlistGrid.hidden = false;
+  wishlistGrid.setAttribute('aria-busy', 'true');
+  wishlistGrid.innerHTML = '<div class="fitly-loading" role="status" aria-live="polite">' + window.FitlyLoadingContent() + '</div>';
+
   // Get products from the shared catalog
   let products;
   try {
-    products = await window.FitlyCatalogReady;
+    products = await window.loadFitlyCatalog();
   } catch (error) {
     console.error('Could not load wishlist products:', error);
+    wishlistGrid.removeAttribute('aria-busy');
     wishlistGrid.textContent = 'Products could not be loaded. Please check the product API and try again.';
     return;
   }
@@ -102,6 +118,7 @@
   // Render wishlist products
   function renderWishlist() {
 
+    wishlistGrid.removeAttribute('aria-busy');
     const savedProducts = getSavedProducts();
 
     // Update wishlist count
@@ -130,7 +147,7 @@
       }
 
       const hasSize = Boolean(
-        selectedSize && sizes.includes(selectedSize)
+        selectedSize && sizes.includes(selectedSize) && window.FitlyInventory.getStock(product, selectedSize) !== 0
       );
 
       return `
@@ -168,12 +185,16 @@
             >
               <option value="">Select size</option>
               ${sizes.map(function (size) {
+                const stock = window.FitlyInventory.getStock(product, size);
+                const out = stock === 0;
+                const stockLabel = out ? ' — Out of stock' : (stock !== null && stock <= 3 ? ' — Only ' + stock + ' left' : '');
                 return `
                   <option
                     value="${size}"
-                    ${size === selectedSize ? 'selected' : ''}
+                    ${size === selectedSize && !out ? 'selected' : ''}
+                    ${out ? 'disabled' : ''}
                   >
-                    ${size}
+                    ${size}${stockLabel}
                   </option>
                 `;
               }).join('')}
@@ -229,6 +250,12 @@
 
     const productId = event.target.dataset.productId;
     const selectedSize = event.target.value;
+    const product = products.find(function (item) { return item.id === productId; });
+    if (selectedSize && window.FitlyInventory.getStock(product, selectedSize) === 0) {
+      event.target.value = '';
+      showMessage('That size is out of stock.');
+      return;
+    }
     if (selectedSize) {
       Store.saveWishlistSize(productId, selectedSize);
     } else {
@@ -272,6 +299,11 @@
         return;
       }
 
+      const product = products.find(function (item) { return item.id === productId; });
+      if (window.FitlyInventory.getStock(product, size) === 0) {
+        showMessage('That size is out of stock.');
+        return;
+      }
       addProductToCart(productId, size);
       removeProduct(productId);
       showMessage('Product moved to your cart successfully.');
@@ -295,8 +327,8 @@
         Store.saveWishlistSize(product.id, size);
       }
 
-      // Skip products without a selected size
-      if (!size || !sizes.includes(size)) {
+      // Skip products without an available selected size.
+      if (!size || !sizes.includes(size) || window.FitlyInventory.getStock(product, size) === 0) {
         skippedCount++;
         return;
       }
@@ -311,12 +343,12 @@
     if (movedCount > 0 && skippedCount > 0) {
       showMessage(
         movedCount + ' product(s) moved to cart. ' +
-        skippedCount + ' product(s) still need a size.'
+        skippedCount + ' product(s) need an available size or are out of stock.'
       );
     } else if (movedCount > 0) {
       showMessage('All selected products moved to your cart.');
     } else if (skippedCount > 0) {
-      showMessage('Please select a size for your saved products first.');
+      showMessage('Select an available size for saved products; sold-out sizes cannot be moved to the cart.');
     } else {
       showMessage('Your wishlist is empty.');
     }

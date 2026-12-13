@@ -4,13 +4,15 @@ const cors = require("cors");
 require("dotenv").config();
 
 const Product = require("./models/Product");
+const Order = require("./models/Order");
+const { randomUUID } = require("crypto");
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
 const PRODUCT_FIELDS = [
   "productId", "name", "category", "price", "rating", "image", "imageAlt",
-  "description", "interests", "sizes", "fit", "label", "landingTag"
+  "description", "interests", "sizes", "stockBySize", "fit", "label", "landingTag"
 ];
 
 function productPayload(body) {
@@ -47,14 +49,131 @@ app.get("/api/products", async (req, res) => {
   if (req.query.landing === "true") filter.landingTag = { $exists: true, $nin: ["", null] };
   const sort = req.query.landing === "true" ? { productId: 1 } : { createdAt: 1, _id: 1 };
   const products = await Product.find(filter).sort(sort).lean();
-  res.json(products.map((product) => ({ ...product, id: product.productId })));
+  res.json(products.map((product) => ({ ...product, id: product.productId, stockBySize: product.stockBySize || {} })));
 });
 
 app.get("/api/products/:id", async (req, res) => {
   if (!isValidProductId(req.params.id)) return res.status(400).json({ error: "Product id is invalid." });
   const product = await findProduct(req.params.id);
   if (!product) return res.status(404).json({ error: "Product not found." });
-  res.json({ ...product.toObject(), id: product.productId });
+  res.json({ ...product.toObject(), id: product.productId, stockBySize: product.stockBySize || {} });
+});
+
+// Create an order and reserve stock in one transaction so concurrent buyers
+// cannot purchase the last unit twice.
+app.post("/api/orders", async (req, res) => {
+  const body = req.body || {};
+  const items = body.items;
+  const address = body.address || {};
+  const paymentMethods = ["Cash on Delivery", "Credit / Debit Card", "Mobile Wallet"];
+  const userId = typeof body.userId === "string" || typeof body.userId === "number"
+    ? String(body.userId).trim()
+    : "";
+  if (!userId) {
+    return res.status(401).json({ code: "AUTH_REQUIRED", error: "Sign in to place an order." });
+  }
+  if (!Array.isArray(items) || items.length === 0 || items.length > 100 || items.some((item) =>
+    !item || typeof item.productId !== "string" || typeof item.size !== "string" ||
+    !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 10
+  )) {
+    return res.status(400).json({ code: "INVALID_CART", error: "The cart contains invalid items or quantities." });
+  }
+  if (!address.fullName || !address.phone || !address.street || !address.city ||
+      !paymentMethods.includes(body.payment)) {
+    return res.status(400).json({ code: "INCOMPLETE_DETAILS", error: "Delivery and payment details are incomplete." });
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    let savedOrder;
+    await session.withTransaction(async () => {
+      const productIds = [...new Set(items.map((item) => item.productId))];
+      const products = await Product.find({ productId: { $in: productIds } }).session(session);
+      const byId = new Map(products.map((product) => [product.productId, product]));
+      const grouped = new Map();
+      for (const item of items) {
+        const product = byId.get(item.productId);
+        if (!product || !product.sizes.includes(item.size)) {
+          const error = new Error("A product or size in this cart is no longer available.");
+          error.code = "PRODUCT_UNAVAILABLE";
+          error.status = 409;
+          throw error;
+        }
+        const key = item.productId + "\u0000" + item.size;
+        const group = grouped.get(key) || { productId: item.productId, size: item.size, qty: 0 };
+        group.qty += item.qty;
+        if (group.qty > 10) {
+          const error = new Error("The maximum quantity per size is 10.");
+          error.code = "MAX_QTY";
+          error.status = 400;
+          throw error;
+        }
+        grouped.set(key, group);
+      }
+
+      for (const group of grouped.values()) {
+        const product = byId.get(group.productId);
+        const available = product.stockBySize && product.stockBySize[group.size];
+        if (!Number.isInteger(available)) {
+          const error = new Error("Stock counts have not been configured for " + product.name + " in size " + group.size + ".");
+          error.code = "STOCK_UNCONFIGURED";
+          error.status = 409;
+          throw error;
+        }
+        const stockPath = "stockBySize." + group.size;
+        const updated = await Product.findOneAndUpdate(
+          { productId: group.productId, [stockPath]: { $gte: group.qty } },
+          { $inc: { [stockPath]: -group.qty } },
+          { session, runValidators: true }
+        );
+        if (!updated) {
+          const error = new Error("Not enough stock remains for " + product.name + " in size " + group.size + ".");
+          error.code = "OUT_OF_STOCK";
+          error.status = 409;
+          throw error;
+        }
+      }
+
+      const orderItems = items.map((item) => {
+        const product = byId.get(item.productId);
+        return {
+          productId: product.productId, name: product.name, image: product.image,
+          size: item.size, qty: item.qty, price: product.price
+        };
+      });
+      const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const promoCode = typeof body.promoCode === "string" ? body.promoCode.toUpperCase() : null;
+      let discount = 0;
+      if (promoCode === "FITLY10") discount = Math.round(subtotal * 0.1);
+      else if (promoCode === "WELCOME200") discount = Math.min(200, subtotal);
+      else if (promoCode) {
+        const error = new Error("This promo code is not valid.");
+        error.code = "PROMO_INVALID";
+        error.status = 400;
+        throw error;
+      }
+      const shipping = subtotal === 0 || subtotal >= 5000 ? 0 : 60;
+      const order = new Order({
+        orderId: "FT-" + randomUUID().slice(0, 8).toUpperCase(),
+        userId, items: orderItems, subtotal, shipping, discount,
+        total: subtotal + shipping - discount, promoCode, payment: body.payment,
+        address: {
+          fullName: String(address.fullName).trim(), phone: String(address.phone).trim(),
+          street: String(address.street).trim(), city: String(address.city).trim(),
+          notes: String(address.notes || "").trim()
+        }, status: "Confirmed"
+      });
+      await order.save({ session });
+      savedOrder = order.toObject();
+      savedOrder.id = savedOrder.orderId;
+    });
+    return res.status(201).json(savedOrder);
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ code: error.code, error: error.message });
+    throw error;
+  } finally {
+    await session.endSession();
+  }
 });
 
 app.post("/api/products", async (req, res) => {

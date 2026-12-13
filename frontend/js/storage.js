@@ -31,7 +31,7 @@ const Store = (function () {
     saveUsers(users) { write(KEYS.users, users); },
     getSessionId() { return read(KEYS.session, null); },
     setSessionId(id) { write(KEYS.session, id); },
-    isLoggedIn() { return this.getSessionId() !== null; },
+    isLoggedIn() { return !!this.getCurrentUser(); },
     getCurrentUser() {
       const id = this.getSessionId();
       if (id === null) return null;
@@ -104,7 +104,7 @@ const Store = (function () {
     getOrders() {
       const id = this.getSessionId();
       if (id === null) return [];
-      return read(KEYS.orders, []).filter(function (o) { return o.userId === id; });
+      return read(KEYS.orders, []).filter(function (o) { return String(o.userId) === String(id); });
     },
     addOrder(order) {
       const all = read(KEYS.orders, []);

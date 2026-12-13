@@ -1,4 +1,5 @@
 // Initial product catalog. Keep the first four records aligned with the Landing page.
+// Stock counts are fictional demo inventory used to exercise the size-level stock flow.
 module.exports = [
   {
     "productId": "look-01",
@@ -20,7 +21,12 @@ module.exports = [
     ],
     "fit": "Relaxed",
     "label": "A little favourite",
-    "landingTag": "The City Moto Jacket"
+    "landingTag": "The City Moto Jacket",
+    "stockBySize": {
+      "S": 9,
+      "M": 20,
+      "L": 19
+    }
   },
   {
     "productId": "look-02",
@@ -41,7 +47,11 @@ module.exports = [
     ],
     "fit": "Regular",
     "label": "New in",
-    "landingTag": "Gold-Button Tailoring"
+    "landingTag": "Gold-Button Tailoring",
+    "stockBySize": {
+      "M": 12,
+      "L": 11
+    }
   },
   {
     "productId": "look-03",
@@ -64,7 +74,12 @@ module.exports = [
     ],
     "fit": "Regular",
     "label": "",
-    "landingTag": "Rosewater Pleated Dress"
+    "landingTag": "Rosewater Pleated Dress",
+    "stockBySize": {
+      "XS": 13,
+      "S": 10,
+      "M": 1
+    }
   },
   {
     "productId": "look-04",
@@ -85,7 +100,11 @@ module.exports = [
     ],
     "fit": "Relaxed",
     "label": "Loved",
-    "landingTag": "The Blue-Hour Layers"
+    "landingTag": "The Blue-Hour Layers",
+    "stockBySize": {
+      "S": 19,
+      "M": 13
+    }
   },
   {
     "productId": "look-05",
@@ -106,7 +125,12 @@ module.exports = [
       "XL"
     ],
     "fit": "Relaxed",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "M": 5,
+      "L": 4,
+      "XL": 20
+    }
   },
   {
     "productId": "look-06",
@@ -126,7 +150,11 @@ module.exports = [
       "S"
     ],
     "fit": "Slim",
-    "label": "Almost gone"
+    "label": "Almost gone",
+    "stockBySize": {
+      "XS": 1,
+      "S": 20
+    }
   },
   {
     "productId": "look-07",
@@ -144,7 +172,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "A little favourite"
+    "label": "A little favourite",
+    "stockBySize": {
+      "One size": 20
+    }
   },
   {
     "productId": "accessory-01",
@@ -162,7 +193,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "The accessories edit"
+    "label": "The accessories edit",
+    "stockBySize": {
+      "One size": 15
+    }
   },
   {
     "productId": "accessory-02",
@@ -180,7 +214,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 10
+    }
   },
   {
     "productId": "accessory-03",
@@ -198,7 +235,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 20
+    }
   },
   {
     "productId": "accessory-04",
@@ -216,7 +256,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "A little favourite"
+    "label": "A little favourite",
+    "stockBySize": {
+      "One size": 15
+    }
   },
   {
     "productId": "accessory-05",
@@ -234,7 +277,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 10
+    }
   },
   {
     "productId": "accessory-06",
@@ -252,7 +298,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 20
+    }
   },
   {
     "productId": "accessory-07",
@@ -270,7 +319,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 15
+    }
   },
   {
     "productId": "bag-02",
@@ -288,7 +340,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "New in"
+    "label": "New in",
+    "stockBySize": {
+      "One size": 17
+    }
   },
   {
     "productId": "bag-03",
@@ -306,7 +361,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 12
+    }
   },
   {
     "productId": "bag-04",
@@ -324,7 +382,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 7
+    }
   },
   {
     "productId": "bag-05",
@@ -343,7 +404,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 17
+    }
   },
   {
     "productId": "look-08",
@@ -364,7 +428,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 4,
+      "M": 3,
+      "L": 14
+    }
   },
   {
     "productId": "wedding-01",
@@ -385,7 +454,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": "The bridal edit"
+    "label": "The bridal edit",
+    "stockBySize": {
+      "S": 8,
+      "M": 19,
+      "L": 0
+    }
   },
   {
     "productId": "wedding-02",
@@ -405,7 +479,11 @@ module.exports = [
       "M"
     ],
     "fit": "Slim",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 17,
+      "M": 11
+    }
   },
   {
     "productId": "wedding-03",
@@ -425,7 +503,11 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "M": 20,
+      "L": 19
+    }
   },
   {
     "productId": "wedding-04",
@@ -446,7 +528,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": "New in"
+    "label": "New in",
+    "stockBySize": {
+      "S": 18,
+      "M": 3,
+      "L": 11
+    }
   },
   {
     "productId": "wedding-05",
@@ -466,7 +553,11 @@ module.exports = [
       "L"
     ],
     "fit": "Slim",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "M": 4,
+      "L": 3
+    }
   },
   {
     "productId": "wedding-06",
@@ -487,7 +578,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 19,
+      "M": 13,
+      "L": 12
+    }
   },
   {
     "productId": "bridesmaid-01",
@@ -508,7 +604,12 @@ module.exports = [
       "L"
     ],
     "fit": "Relaxed",
-    "label": "Bridal party"
+    "label": "Bridal party",
+    "stockBySize": {
+      "S": 12,
+      "M": 6,
+      "L": 5
+    }
   },
   {
     "productId": "bridesmaid-02",
@@ -529,7 +630,12 @@ module.exports = [
       "M"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "XS": 17,
+      "S": 2,
+      "M": 15
+    }
   },
   {
     "productId": "bridesmaid-03",
@@ -550,7 +656,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 13,
+      "M": 3,
+      "L": 6
+    }
   },
   {
     "productId": "bridesmaid-04",
@@ -571,7 +682,12 @@ module.exports = [
       "L"
     ],
     "fit": "Relaxed",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 5,
+      "M": 16,
+      "L": 3
+    }
   },
   {
     "productId": "bridesmaid-05",
@@ -591,7 +707,11 @@ module.exports = [
       "L"
     ],
     "fit": "Slim",
-    "label": "The occasion edit"
+    "label": "The occasion edit",
+    "stockBySize": {
+      "M": 8,
+      "L": 7
+    }
   },
   {
     "productId": "bridesmaid-06",
@@ -612,7 +732,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 0,
+      "M": 17,
+      "L": 16
+    }
   },
   {
     "productId": "bridesmaid-07",
@@ -632,7 +757,11 @@ module.exports = [
       "M"
     ],
     "fit": "Slim",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 1,
+      "M": 9
+    }
   },
   {
     "productId": "bridesmaid-08",
@@ -653,7 +782,12 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 7,
+      "M": 2,
+      "L": 17
+    }
   },
   {
     "productId": "bridesmaid-09",
@@ -673,7 +807,11 @@ module.exports = [
       "M"
     ],
     "fit": "Slim",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "S": 16,
+      "M": 10
+    }
   },
   {
     "productId": "bridesmaid-10",
@@ -693,7 +831,11 @@ module.exports = [
       "L"
     ],
     "fit": "Regular",
-    "label": "Occasion favourite"
+    "label": "Occasion favourite",
+    "stockBySize": {
+      "M": 4,
+      "L": 20
+    }
   },
   {
     "productId": "flowers-01",
@@ -712,7 +854,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "A little favourite"
+    "label": "A little favourite",
+    "stockBySize": {
+      "One size": 14
+    }
   },
   {
     "productId": "flowers-02",
@@ -731,7 +876,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 9
+    }
   },
   {
     "productId": "flowers-03",
@@ -750,7 +898,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "The garden edit"
+    "label": "The garden edit",
+    "stockBySize": {
+      "One size": 19
+    }
   },
   {
     "productId": "flowers-04",
@@ -769,7 +920,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 14
+    }
   },
   {
     "productId": "flowers-05",
@@ -788,7 +942,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 9
+    }
   },
   {
     "productId": "flowers-06",
@@ -807,7 +964,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": "Made for the moment"
+    "label": "Made for the moment",
+    "stockBySize": {
+      "One size": 19
+    }
   },
   {
     "productId": "flowers-07",
@@ -826,7 +986,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 14
+    }
   },
   {
     "productId": "flowers-08",
@@ -845,7 +1008,10 @@ module.exports = [
       "One size"
     ],
     "fit": "One size",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "One size": 9
+    }
   },
   {
     "productId": "sports-01",
@@ -865,7 +1031,12 @@ module.exports = [
       "L"
     ],
     "fit": "Slim",
-    "label": "Made to move"
+    "label": "Made to move",
+    "stockBySize": {
+      "S": 0,
+      "M": 8,
+      "L": 2
+    }
   },
   {
     "productId": "sports-02",
@@ -886,7 +1057,12 @@ module.exports = [
       "M"
     ],
     "fit": "Relaxed",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "XS": 18,
+      "S": 16,
+      "M": 2
+    }
   },
   {
     "productId": "sports-03",
@@ -906,7 +1082,12 @@ module.exports = [
       "L"
     ],
     "fit": "Slim",
-    "label": "Soft performance"
+    "label": "Soft performance",
+    "stockBySize": {
+      "S": 8,
+      "M": 19,
+      "L": 2
+    }
   },
   {
     "productId": "sports-04",
@@ -926,6 +1107,11 @@ module.exports = [
       "M"
     ],
     "fit": "Regular",
-    "label": ""
+    "label": "",
+    "stockBySize": {
+      "XS": 1,
+      "S": 17,
+      "M": 11
+    }
   }
 ];
