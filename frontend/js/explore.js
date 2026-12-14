@@ -1,8 +1,20 @@
-// Explore's catalog is a small frontend adapter: replace DEMO_PRODUCTS with the catalog API response later.
-(function () {
-  const DEMO_PRODUCTS = window.FitlyCatalog;
-
+// Explore loads product data from the backend API.
+(async function () {
   const grid = document.getElementById('productGrid');
+  grid.setAttribute('aria-busy', 'true');
+  grid.innerHTML = '<div class="fitly-loading" role="status" aria-live="polite">' + window.FitlyLoadingContent() + '</div>';
+  let DEMO_PRODUCTS;
+  try {
+    DEMO_PRODUCTS = await window.loadFitlyCatalog();
+  } catch (error) {
+    console.error('Could not load Explore products:', error);
+    grid.innerHTML = '<div class="empty-state"><h3>Products are unavailable right now</h3><p>Please make sure the product API is running and try again.</p></div>';
+    grid.removeAttribute('aria-busy');
+    return;
+  }
+  grid.removeAttribute('aria-busy');
+  const allProducts = DEMO_PRODUCTS;
+
   const state = { category: 'All', query: '', sort: 'curated', selectedId: null };
   const user = typeof Store !== 'undefined' && Store.isLoggedIn() ? Store.getCurrentUser() : null;
   const wanted = user && Array.isArray(user.interests) ? user.interests.map(normalize) : [];
@@ -53,18 +65,12 @@
     // Keep relevant out-of-stock pieces visible and label them; size availability is reflected on each card.
     return true;
   }
-  function sizeStatus(product) {
-    if (product.category === 'Accessories' || product.category === 'Bags' || product.category === 'Flowers') return 'One size';
-    if (!product.sizes.length) return 'Out of stock';
-    if (!recommendedSize) return product.sizes.length + ' sizes available';
-    return product.sizes.includes(recommendedSize) ? 'Your size ' + recommendedSize + ' is available' : 'Out of stock in ' + recommendedSize;
-  }
-  function isOut(product) {
-    return product.category !== 'Accessories' && product.category !== 'Bags' && product.category !== 'Flowers' && (product.sizes.length === 0 || (recommendedSize && !product.sizes.includes(recommendedSize)));
+  function inventoryStatus(product) {
+    return window.FitlyInventory.getStatus(product, recommendedSize);
   }
   function safe(value) { return String(value).replace(/[&<>"']/g, function (char) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]; }); }
   function visibleProducts() {
-    const source = state.category === 'All' ? activeProducts : DEMO_PRODUCTS;
+    const source = state.category === 'All' ? (normalize(state.query) ? allProducts : activeProducts) : DEMO_PRODUCTS;
     let products = source.filter(function (product) {
       const categoryMatch = state.category === 'All' || product.category === state.category;
       const query = normalize(state.query);
@@ -80,17 +86,17 @@
     const products = visibleProducts();
     grid.innerHTML = products.map(function (product, index) {
       const saved = user && Store.getWishlist().includes(product.id);
-      const out = isOut(product);
+      const inventory = inventoryStatus(product);
+      const out = inventory.out;
       return '<article class="product-card' + (out ? ' is-sold-out' : '') + '" style="--card-index:' + index + '">' +
         '<div class="product-visual" data-product="' + safe(product.id) + '">' +
           '<img src="' + safe(product.image) + '" alt="' + safe(product.imageAlt) + '" loading="lazy">' +
-          (product.label ? '<span class="product-label">' + safe(product.label) + '</span>' : '') +
-          (out ? '<span class="product-label sold">Out of stock</span>' : '') +
+          (out ? '<span class="product-label sold">Out of stock</span>' : (product.label ? '<span class="product-label">' + safe(product.label) + '</span>' : '')) +
           '<button class="product-open" type="button" data-open-product="' + safe(product.id) + '" aria-label="View ' + safe(product.name) + '"></button>' +
           '<button class="wishlist-button' + (saved ? ' is-saved' : '') + '" type="button" data-wishlist="' + safe(product.id) + '" aria-label="' + (saved ? 'Remove from wishlist' : 'Save to wishlist') + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? '♥' : '♡') + '</button>' +
           '<span class="quick-view">Take a closer look&nbsp; ↗</span>' +
         '</div><div class="product-meta"><div><p class="product-category">' + safe(product.category) + '</p><h3 class="product-name">' + safe(product.name) + '</h3></div><p class="product-price">EGP ' + product.price.toLocaleString('en-EG') + '</p></div>' +
-        '<p class="product-fit"><strong>' + safe(sizeStatus(product)) + '</strong></p></article>';
+        '<p class="product-fit' + (out ? ' is-out' : (inventory.lowStock ? ' is-low' : '')) + '"><strong>' + safe(inventory.status) + '</strong></p></article>';
     }).join('');
     document.getElementById('resultCount').textContent = products.length + (products.length === 1 ? ' piece' : ' pieces');
     document.getElementById('emptyState').hidden = products.length > 0;
@@ -106,8 +112,10 @@
     document.getElementById('dialogPrice').textContent = 'EGP ' + product.price.toLocaleString('en-EG');
     document.getElementById('dialogDescription').textContent = product.description;
     const stock = document.getElementById('dialogStock');
-    stock.textContent = sizeStatus(product);
-    stock.classList.toggle('is-out', isOut(product));
+    const inventory = inventoryStatus(product);
+    stock.textContent = inventory.status;
+    stock.classList.toggle('is-out', inventory.out);
+    stock.classList.toggle('is-low', inventory.lowStock);
     const dialog = document.getElementById('productDialog');
     dialog.classList.add('is-open'); dialog.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
     document.querySelector('.dialog-close').focus();
@@ -121,7 +129,11 @@
   document.getElementById('categoryTabs').addEventListener('click', function (event) {
     const button = event.target.closest('[data-category]'); if (!button) return;
     state.category = button.dataset.category;
-    document.querySelectorAll('.category-tab').forEach(function (tab) { tab.classList.toggle('is-active', tab === button); }); render();
+    document.querySelectorAll('.category-tab').forEach(function (tab) { tab.classList.toggle('is-active', tab === button); });
+    DEMO_PRODUCTS = state.category === 'All'
+      ? allProducts
+      : allProducts.filter(function (product) { return product.category === state.category; });
+    render();
   });
   document.getElementById('searchInput').addEventListener('input', function (event) { state.query = event.target.value; render(); });
   const sortRoot = document.getElementById('sortSelect');

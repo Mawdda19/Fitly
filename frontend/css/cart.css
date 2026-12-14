@@ -28,6 +28,7 @@
   margin-bottom: var(--space-2);
 }
 
+.cart-steps[hidden] { display: none !important; }
 .cart-steps {
   display: flex;
   gap: var(--space-3);

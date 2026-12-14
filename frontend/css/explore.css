@@ -423,8 +423,8 @@ html[data-theme="dark"] {
 }
 
 .product-label.sold {
-  background: var(--text);
-  color: var(--surface);
+  background: #747474;
+  color: #fff;
 }
 
 .wishlist-button {
@@ -511,6 +511,8 @@ html[data-theme="dark"] {
   color: var(--text);
   font-weight: 600;
 }
+.product-fit.is-out strong { color: var(--muted); }
+.product-fit.is-low strong { color: var(--accent); }
 
 .empty-state {
   padding: 80px 20px;
@@ -571,7 +573,8 @@ html[data-theme="dark"] {
 .dialog-price { color: var(--accent); }
 .dialog-description { margin: 22px 0; color: var(--muted); }
 .dialog-stock { font-size: .82rem; }
-.dialog-stock.is-out { color: var(--accent); }
+.dialog-stock.is-out { color: var(--muted); }
+.dialog-stock.is-low { color: var(--accent); }
 .dialog-note { margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--border); color: var(--muted); font-size: .75rem; }
 .dialog-sparkle { position: absolute; z-index: 1; color: var(--surface); text-shadow: 0 1px 14px var(--accent); pointer-events: none; animation: sparkle-pop .8s both; }
 .sparkle-a { top: 16%; right: 15%; font-size: 2.3rem; }

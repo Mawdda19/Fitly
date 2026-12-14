@@ -3,30 +3,241 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
 
+const Product = require("./models/Product");
+const Order = require("./models/Order");
+const { randomUUID } = require("crypto");
 const app = express();
-
-// Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 
-// Test Route
+const PRODUCT_FIELDS = [
+  "productId", "name", "category", "price", "rating", "image", "imageAlt",
+  "description", "interests", "sizes", "stockBySize", "fit", "label", "landingTag"
+];
+
+function productPayload(body) {
+  return PRODUCT_FIELDS.reduce((result, field) => {
+    if (Object.prototype.hasOwnProperty.call(body || {}, field)) result[field] = body[field];
+    return result;
+  }, {});
+}
+
+function isValidProductId(id) {
+  return mongoose.isValidObjectId(id) || /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(id);
+}
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function findProduct(id) {
+  if (mongoose.isValidObjectId(id)) {
+    return Product.findOne({ $or: [{ _id: id }, { productId: id }] });
+  }
+  return Product.findOne({ productId: id });
+}
+
 app.get("/", (req, res) => {
-    res.json({ message: "Backend is running successfully!" });
+  res.json({ message: "Fitly API is running.", products: "/api/products" });
 });
 
-// Server Port
-const PORT = process.env.PORT || 5000;
+// Product collection: browse, filter, inspect, create, update and delete.
+app.get("/api/products", async (req, res) => {
+  const filter = {};
+  if (req.query.category) filter.category = req.query.category;
+  if (req.query.search) filter.name = { $regex: escapeRegex(req.query.search), $options: "i" };
+  if (req.query.landing === "true") filter.landingTag = { $exists: true, $nin: ["", null] };
+  const sort = req.query.landing === "true" ? { productId: 1 } : { createdAt: 1, _id: 1 };
+  const products = await Product.find(filter).sort(sort).lean();
+  res.json(products.map((product) => ({ ...product, id: product.productId, stockBySize: product.stockBySize || {} })));
+});
 
-// Connect to MongoDB and start server
-mongoose.connect(process.env.MONGO_URI)
-    .then(() => {
-        console.log("MongoDB connected successfully!");
+app.get("/api/products/:id", async (req, res) => {
+  if (!isValidProductId(req.params.id)) return res.status(400).json({ error: "Product id is invalid." });
+  const product = await findProduct(req.params.id);
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  res.json({ ...product.toObject(), id: product.productId, stockBySize: product.stockBySize || {} });
+});
 
-        app.listen(PORT, () => {
-            console.log(`Server is running on http://localhost:${PORT}`);
-        });
-    })
-    .catch((error) => {
-        console.error("MongoDB connection failed:", error.message);
-        process.exit(1);
+// Create an order and reserve stock in one transaction so concurrent buyers
+// cannot purchase the last unit twice.
+app.post("/api/orders", async (req, res) => {
+  const body = req.body || {};
+  const items = body.items;
+  const address = body.address || {};
+  const paymentMethods = ["Cash on Delivery", "Credit / Debit Card", "Mobile Wallet"];
+  const userId = typeof body.userId === "string" || typeof body.userId === "number"
+    ? String(body.userId).trim()
+    : "";
+  if (!userId) {
+    return res.status(401).json({ code: "AUTH_REQUIRED", error: "Sign in to place an order." });
+  }
+  if (!Array.isArray(items) || items.length === 0 || items.length > 100 || items.some((item) =>
+    !item || typeof item.productId !== "string" || typeof item.size !== "string" ||
+    !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 10
+  )) {
+    return res.status(400).json({ code: "INVALID_CART", error: "The cart contains invalid items or quantities." });
+  }
+  if (!address.fullName || !address.phone || !address.street || !address.city ||
+      !paymentMethods.includes(body.payment)) {
+    return res.status(400).json({ code: "INCOMPLETE_DETAILS", error: "Delivery and payment details are incomplete." });
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    let savedOrder;
+    await session.withTransaction(async () => {
+      const productIds = [...new Set(items.map((item) => item.productId))];
+      const products = await Product.find({ productId: { $in: productIds } }).session(session);
+      const byId = new Map(products.map((product) => [product.productId, product]));
+      const grouped = new Map();
+      for (const item of items) {
+        const product = byId.get(item.productId);
+        if (!product || !product.sizes.includes(item.size)) {
+          const error = new Error("A product or size in this cart is no longer available.");
+          error.code = "PRODUCT_UNAVAILABLE";
+          error.status = 409;
+          throw error;
+        }
+        const key = item.productId + "\u0000" + item.size;
+        const group = grouped.get(key) || { productId: item.productId, size: item.size, qty: 0 };
+        group.qty += item.qty;
+        if (group.qty > 10) {
+          const error = new Error("The maximum quantity per size is 10.");
+          error.code = "MAX_QTY";
+          error.status = 400;
+          throw error;
+        }
+        grouped.set(key, group);
+      }
+
+      for (const group of grouped.values()) {
+        const product = byId.get(group.productId);
+        const available = product.stockBySize && product.stockBySize[group.size];
+        if (!Number.isInteger(available)) {
+          const error = new Error("Stock counts have not been configured for " + product.name + " in size " + group.size + ".");
+          error.code = "STOCK_UNCONFIGURED";
+          error.status = 409;
+          throw error;
+        }
+        const stockPath = "stockBySize." + group.size;
+        const updated = await Product.findOneAndUpdate(
+          { productId: group.productId, [stockPath]: { $gte: group.qty } },
+          { $inc: { [stockPath]: -group.qty } },
+          { session, runValidators: true }
+        );
+        if (!updated) {
+          const error = new Error("Not enough stock remains for " + product.name + " in size " + group.size + ".");
+          error.code = "OUT_OF_STOCK";
+          error.status = 409;
+          throw error;
+        }
+      }
+
+      const orderItems = items.map((item) => {
+        const product = byId.get(item.productId);
+        return {
+          productId: product.productId, name: product.name, image: product.image,
+          size: item.size, qty: item.qty, price: product.price
+        };
+      });
+      const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const promoCode = typeof body.promoCode === "string" ? body.promoCode.toUpperCase() : null;
+      let discount = 0;
+      if (promoCode === "FITLY10") discount = Math.round(subtotal * 0.1);
+      else if (promoCode === "WELCOME200") discount = Math.min(200, subtotal);
+      else if (promoCode) {
+        const error = new Error("This promo code is not valid.");
+        error.code = "PROMO_INVALID";
+        error.status = 400;
+        throw error;
+      }
+      const shipping = subtotal === 0 || subtotal >= 5000 ? 0 : 60;
+      const order = new Order({
+        orderId: "FT-" + randomUUID().slice(0, 8).toUpperCase(),
+        userId, items: orderItems, subtotal, shipping, discount,
+        total: subtotal + shipping - discount, promoCode, payment: body.payment,
+        address: {
+          fullName: String(address.fullName).trim(), phone: String(address.phone).trim(),
+          street: String(address.street).trim(), city: String(address.city).trim(),
+          notes: String(address.notes || "").trim()
+        }, status: "Confirmed"
+      });
+      await order.save({ session });
+      savedOrder = order.toObject();
+      savedOrder.id = savedOrder.orderId;
     });
+    return res.status(201).json(savedOrder);
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ code: error.code, error: error.message });
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+});
+
+app.post("/api/products", async (req, res) => {
+  const payload = productPayload(req.body);
+  try {
+    const product = await Product.create(payload);
+    return res.status(201).json({ ...product.toObject(), id: product.productId });
+  } catch (error) {
+    if (error.name === "ValidationError" || error.code === 11000) {
+      return res.status(400).json({ error: error.message });
+    }
+    throw error;
+  }
+});
+
+app.put("/api/products/:id", async (req, res) => {
+  if (!isValidProductId(req.params.id)) return res.status(400).json({ error: "Product id is invalid." });
+  const payload = productPayload(req.body);
+  if (!Object.keys(payload).length) return res.status(400).json({ error: "Provide at least one product field to update." });
+  const product = await findProduct(req.params.id);
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  Object.assign(product, payload);
+  try {
+    await product.save();
+    return res.json({ ...product.toObject(), id: product.productId });
+  } catch (error) {
+    if (error.name === "ValidationError" || error.code === 11000) {
+      return res.status(400).json({ error: error.message });
+    }
+    throw error;
+  }
+});
+
+app.delete("/api/products/:id", async (req, res) => {
+  if (!isValidProductId(req.params.id)) return res.status(400).json({ error: "Product id is invalid." });
+  const product = await findProduct(req.params.id);
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  await product.deleteOne();
+  res.json({ message: "Product deleted.", id: product.productId });
+});
+
+app.use((error, req, res, next) => {
+  console.error(error);
+  if (res.headersSent) return next(error);
+  if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
+    return res.status(400).json({ error: "Request body must contain valid JSON." });
+  }
+  if (error.name === "CastError") return res.status(400).json({ error: "One or more product fields are invalid." });
+  res.status(500).json({ error: "An unexpected server error occurred." });
+});
+
+const PORT = process.env.PORT || 5000;
+async function start() {
+  if (!process.env.MONGO_URI) throw new Error("MONGO_URI is missing. Add it to backend/.env.");
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log("MongoDB connected successfully.");
+  app.listen(PORT, () => console.log(`Fitly API listening on http://localhost:${PORT}`));
+}
+
+if (require.main === module) {
+  start().catch((error) => {
+    console.error("MongoDB connection failed:", error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = app;
