@@ -392,3 +392,4 @@
   .cart-item-side { grid-column: 1 / -1; flex-direction: row; align-items: center; }
   .grid-2 { grid-template-columns: 1fr; }
 }
+.cart-list.is-busy { opacity: 0.6; pointer-events: none; }
