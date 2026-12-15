@@ -343,6 +343,16 @@
         }
 
         syncSessionUser(data);
+        var next = new URLSearchParams(window.location.search).get('next');
+        if (next) {
+          try {
+            var target = new URL(next, window.location.href);
+            if (target.origin === window.location.origin && /^\/[\w/-]+\.html$/.test(target.pathname) && !target.pathname.includes('..')) {
+              window.location.href = target.pathname + target.search + target.hash;
+              return;
+            }
+          } catch (error) {}
+        }
         window.location.href = hasSizes(data) ? HOME : 'fit-profile.html';
       } catch (err) {
         $('#formError').textContent = 'Cannot connect to server. Make sure the backend is running.';

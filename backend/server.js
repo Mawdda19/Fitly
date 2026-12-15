@@ -271,6 +271,61 @@ app.get("/api/users", async (req, res) => {
   res.json(users.map((u) => ({ ...u, id: u._id.toString() })));
 });
 
+// Per-user wishlist and cart data is persisted in MongoDB.
+app.get("/api/users/:id/wishlist", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
+  const user = await User.findById(req.params.id).select("wishlist");
+  if (!user) return res.status(404).json({ error: "User not found." });
+  res.json(user.wishlist || []);
+});
+
+app.put("/api/users/:id/wishlist", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
+  const user = await User.findById(req.params.id);
+  if (!user) return res.status(404).json({ error: "User not found." });
+  const { productId, size = "", saved = true } = req.body || {};
+  if (typeof productId !== "string" || !productId.trim() || typeof saved !== "boolean") {
+    return res.status(400).json({ error: "A product id and saved state are required." });
+  }
+  const cleanId = productId.trim();
+  const product = await Product.findOne({ productId: cleanId }).lean();
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  const existing = user.wishlist.find((item) => item.productId === cleanId);
+  if (saved) {
+    if (size && !product.sizes.includes(size)) return res.status(400).json({ error: "That size is not available for this product." });
+    if (existing) existing.size = size;
+    else user.wishlist.push({ productId: cleanId, size });
+  } else if (existing) {
+    user.wishlist = user.wishlist.filter((item) => item.productId !== cleanId);
+  }
+  await user.save();
+  res.json(user.wishlist);
+});
+
+app.post("/api/users/:id/cart", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
+  const user = await User.findById(req.params.id);
+  if (!user) return res.status(404).json({ error: "User not found." });
+  const { productId, size, qty = 1 } = req.body || {};
+  if (typeof productId !== "string" || !productId.trim() || typeof size !== "string" || !Number.isInteger(qty) || qty < 1 || qty > 10) {
+    return res.status(400).json({ error: "A product, size, and valid quantity are required." });
+  }
+  const product = await Product.findOne({ productId: productId.trim() }).lean();
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  if (!product.sizes.includes(size)) return res.status(400).json({ error: "That size is not available for this product." });
+  const stock = product.stockBySize && product.stockBySize[size];
+  if (Number.isInteger(stock) && stock < qty) return res.status(400).json({ error: "There is not enough stock for that size." });
+  const existing = user.cart.find((item) => item.productId === product.productId && item.size === size);
+  if (existing) {
+    if (existing.qty + qty > 10) return res.status(400).json({ error: "You can add up to 10 of one size." });
+    existing.qty += qty;
+  } else {
+    user.cart.push({ productId: product.productId, size, qty });
+  }
+  await user.save();
+  res.status(201).json(user.cart);
+});
+
 app.get("/api/users/:id", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ error: "User id is invalid." });

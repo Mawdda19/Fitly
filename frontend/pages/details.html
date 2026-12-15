@@ -1,157 +1,70 @@
-<!DOCTYPE html>
-<html lang="en" class="details-document">
+<!doctype html>
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Product details · Fitly</title>
-
+    <meta name="description" content="Product details from the Fitly collection.">
+    <script>const detailTheme = new URLSearchParams(location.search).get('theme'); document.documentElement.dataset.theme = detailTheme === 'dark' ? 'dark' : 'light';</script>
+    <title>Product details | Fitly</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-      href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    >
-
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&family=Playfair+Display+SC:wght@400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/components.css">
     <link rel="stylesheet" href="../css/details.css">
   </head>
-
-  <body class="details-page">
-    <main class="details-stage" id="detailsStage">
-      <article
-        class="dialog-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dialogTitle"
-      >
-        <!-- Dialog controls -->
-        <button
-          class="dialog-close"
-          id="detailsClose"
-          type="button"
-          aria-label="Close"
-        >
-          ×
-        </button>
-        <button
-          class="details-theme-toggle"
-          id="detailsThemeToggle"
-          type="button"
-          aria-label="Switch theme"
-        ></button>
-
-        <!-- Product image -->
-        <div class="dialog-image-wrap">
-          <img id="dialogImage" src="" alt="">
+  <body class="product-details-page">
+    <header class="site-header">
+      <a class="site-logo" href="../index.html">FITLY</a>
+      <nav aria-label="Main navigation"><ul class="site-nav">
+        <li><a href="../index.html">Home</a></li>
+        <li><a class="active" href="explore.html">Explore</a></li>
+        <li><a href="wishlist.html">Wishlist</a></li>
+        <li><a href="cart.html">Cart</a></li>
+      </ul></nav>
+      <div class="site-account">
+        <a class="btn btn-ghost" id="detailsProfile" href="profile.html" hidden>Profile</a>
+        <a class="btn btn-solid" id="detailsSignIn" href="signin.html">Sign In</a>
+      </div>
+    </header>
+    <main class="details-main">
+      <div class="details-state fitly-loading details-loading" id="detailsState" role="status" aria-live="polite">
+        <svg class="fitly-loading__heart" viewBox="0 0 100 110" aria-hidden="true"><path d="M24 64 C11 52 7 39 11 27 C16 12 29 8 40 13 C49 17 54 26 56 37 C59 19 70 8 82 11 C96 14 101 27 97 40 C92 57 76 69 62 82 C52 91 45 100 42 106" pathLength="1" /></svg>
+        <span>Loading your lovely find…</span>
+      </div>
+      <article class="details-product" id="detailsProduct" hidden>
+        <div class="details-photo">
+          <img id="detailImage" alt="">
+          <span class="details-stock-badge" id="detailStockBadge" hidden></span>
         </div>
-
-        <!-- Product details -->
-        <div class="dialog-copy">
-          <p class="eyebrow" id="dialogCategory"></p>
-          <h2 id="dialogTitle"></h2>
-
-          <div class="dialog-rating" aria-label="Product rating">
-            <span aria-hidden="true">★★★★★</span>
-            <strong id="dialogRating"></strong>
-            <small id="dialogReviews"></small>
+        <section class="details-copy" aria-labelledby="detailName">
+          <a class="details-back" id="detailsBack" href="explore.html"><span aria-hidden="true">←</span> Back</a>
+          <p class="details-category" id="detailCategory" hidden></p>
+          <h1 id="detailName"></h1>
+          <p class="details-rating" id="detailRating" hidden></p>
+          <p class="details-price" id="detailPrice"></p>
+          <p class="details-description" id="detailDescription" hidden></p>
+          <p class="details-fit" id="detailFit" hidden></p>
+          <div class="details-field" id="detailSizeField" hidden>
+            <label>Choose a size</label>
+            <div class="details-size-options" id="detailSizes" role="group" aria-label="Choose a size"></div>
           </div>
-
-          <p class="dialog-price" id="dialogPrice"></p>
-          <p class="dialog-description" id="dialogDescription"></p>
-          <p class="dialog-stock" id="dialogStock" aria-live="polite"></p>
-
-          <!-- Product colour options -->
-          <div class="dialog-option" id="dialogColorOption">
-            <div class="dialog-option-heading">
-              <span>Colour</span>
-              <span id="dialogColorName"></span>
-            </div>
-            <div
-              class="color-swatches"
-              id="dialogColors"
-              role="group"
-              aria-label="Choose a colour"
-            ></div>
+          <p class="details-stock-copy" id="detailStock" hidden></p>
+          <div class="details-actions">
+            <button class="btn btn-solid" id="addToCart" type="button">Add to Cart</button>
+            <button class="details-wishlist" id="toggleWishlist" type="button" aria-pressed="false">♡ <span>Save to Wishlist</span></button>
           </div>
-
-          <!-- Product size options and size guide -->
-          <div class="dialog-option" id="dialogSizeOption">
-            <div class="dialog-option-heading">
-              <label for="dialogSize">Size</label>
-              <button
-                class="size-chart-trigger"
-                id="sizeChartTrigger"
-                type="button"
-                aria-expanded="false"
-                aria-controls="sizeChart"
-              >
-                Size guide
-              </button>
-            </div>
-
-            <select id="dialogSize" class="dialog-size"></select>
-            <p class="recommended-size" id="recommendedSize"></p>
-
-            <div class="size-chart" id="sizeChart" hidden>
-              <p>Size guide · measurements in cm</p>
-
-              <div class="size-chart-row">
-                <span>Size</span>
-                <span>Bust</span>
-                <span>Waist</span>
-                <span>Hips</span>
-              </div>
-              <div class="size-chart-row">
-                <span>S</span>
-                <span>84–88</span>
-                <span>66–70</span>
-                <span>90–94</span>
-              </div>
-              <div class="size-chart-row">
-                <span>M</span>
-                <span>89–94</span>
-                <span>71–76</span>
-                <span>95–100</span>
-              </div>
-              <div class="size-chart-row">
-                <span>L</span>
-                <span>95–102</span>
-                <span>77–84</span>
-                <span>101–108</span>
-              </div>
-              <div class="size-chart-row">
-                <span>XL</span>
-                <span>103–110</span>
-                <span>85–92</span>
-                <span>109–116</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Wishlist and cart actions -->
-          <div class="dialog-actions">
-            <button class="btn btn-solid" id="dialogAddCart" type="button">
-              Add to Cart
-            </button>
-            <button
-              class="dialog-wishlist"
-              id="dialogWishlist"
-              type="button"
-              aria-pressed="false"
-            >
-              ♡ <span>Save to Wishlist</span>
-            </button>
-          </div>
-
-          <p class="dialog-feedback" id="dialogFeedback" aria-live="polite"></p>
-          <p class="dialog-note">
-            Thoughtfully chosen for your wardrobe · Free delivery on qualifying orders
-          </p>
-        </div>
+          <p class="details-feedback" id="detailsFeedback" aria-live="polite"></p>
+        </section>
       </article>
     </main>
-
+    <footer class="details-footer">
+      <a href="../index.html">FITLY</a>
+      <p>Style that feels like you.</p>
+      <a href="explore.html">Continue exploring</a>
+    </footer>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme"></button>
     <script src="../js/storage.js"></script>
     <script src="../js/details.js"></script>
   </body>
