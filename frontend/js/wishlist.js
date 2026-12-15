@@ -9,9 +9,11 @@
   const wishlistSort = document.getElementById('wishlistSort');
   const moveAllButton = document.getElementById('moveAllToCart');
   const statusMessage = document.getElementById('wishlistMessage');
+  const userId = Store.getSessionId();
+  const apiBase = window.FITLY_API_BASE || 'http://localhost:5000';
+  let wishlistEntries = [];
 
-  // An empty wishlist needs no catalog data, so show it without waiting for the API.
-  if (Store.getWishlist().length === 0) {
+  if (!userId) {
     wishlistCount.textContent = '(0)';
     wishlistEmpty.hidden = false;
     wishlistGrid.hidden = true;
@@ -28,11 +30,20 @@
   // Get products from the shared catalog
   let products;
   try {
-    products = await window.loadFitlyCatalog();
+    const results = await Promise.all([
+      window.loadFitlyCatalog(),
+      fetch(apiBase + '/api/users/' + encodeURIComponent(userId) + '/wishlist').then(async function (response) {
+        const body = await response.json().catch(function () { return {}; });
+        if (!response.ok) throw new Error(body.error || 'Your wishlist could not be loaded.');
+        return body;
+      })
+    ]);
+    products = results[0];
+    wishlistEntries = Array.isArray(results[1]) ? results[1] : [];
   } catch (error) {
     console.error('Could not load wishlist products:', error);
     wishlistGrid.removeAttribute('aria-busy');
-    wishlistGrid.textContent = 'Products could not be loaded. Please check the product API and try again.';
+    wishlistGrid.textContent = error.message || 'Products could not be loaded. Please check the product API and try again.';
     return;
   }
 
@@ -44,13 +55,22 @@
 
   // Get saved products from the current user's wishlist
   function getSavedProducts() {
-    const savedIds = Store.getWishlist();
-
-    return savedIds.map(function (id) {
+    return wishlistEntries.map(function (entry) {
       return products.find(function (product) {
-        return product.id === id;
+        return product.id === entry.productId;
       });
     }).filter(Boolean);
+  }
+
+  async function updateWishlist(productId, saved, size) {
+    const response = await fetch(apiBase + '/api/users/' + encodeURIComponent(userId) + '/wishlist', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId: productId, saved: saved, size: size || '' })
+    });
+    const body = await response.json().catch(function () { return {}; });
+    if (!response.ok) throw new Error(body.error || 'Your wishlist could not be updated.');
+    wishlistEntries = Array.isArray(body) ? body : wishlistEntries;
   }
 
   // Add a product to cart
@@ -76,15 +96,7 @@
   }
 
   // Remove a product from wishlist
-  function removeProduct(productId) {
-    const savedIds = Store.getWishlist();
-
-    if (savedIds.includes(productId)) {
-      Store.toggleWishlist(productId);
-    }
-
-    Store.removeWishlistSize(productId);
-  }
+  async function removeProduct(productId) { await updateWishlist(productId, false, ''); }
 
   // Sort products
   function sortProducts(savedProducts) {
@@ -138,12 +150,12 @@
     wishlistGrid.innerHTML = sortedProducts.map(function (product) {
 
       const sizes = product.sizes || [];
-      let selectedSize = Store.getWishlistSize(product.id);
+      const entry = wishlistEntries.find(function (item) { return item.productId === product.id; });
+      let selectedSize = entry ? entry.size : '';
 
       // Automatically select One size products
       if (sizes.includes('One size') && !selectedSize) {
         selectedSize = 'One size';
-        Store.saveWishlistSize(product.id, selectedSize);
       }
 
       const hasSize = Boolean(
@@ -164,14 +176,16 @@
           </button>
 
           <!-- Product Image -->
-          <img
-            src="${product.image}"
-            alt="${product.imageAlt || product.name}"
-            class="wishlist-image"
-          >
+          <a class="wishlist-details-link" href="../pages/details.html?id=${encodeURIComponent(product.id)}&from=wishlist&theme=${encodeURIComponent(document.documentElement.dataset.theme || 'light')}" aria-label="View details for ${product.name}">
+            <img
+              src="${product.image}"
+              alt="${product.imageAlt || product.name}"
+              class="wishlist-image"
+            >
+          </a>
           <!-- Product Information -->
           <div class="wishlist-card-info">
-            <h3>${product.name}</h3>
+            <h3><a class="wishlist-details-link" href="../pages/details.html?id=${encodeURIComponent(product.id)}&from=wishlist&theme=${encodeURIComponent(document.documentElement.dataset.theme || 'light')}">${product.name}</a></h3>
             <p class="wishlist-price">
               EGP ${Number(product.price).toLocaleString('en-EG')}
             </p>
@@ -256,27 +270,19 @@
       showMessage('That size is out of stock.');
       return;
     }
-    if (selectedSize) {
-      Store.saveWishlistSize(productId, selectedSize);
-    } else {
-      Store.removeWishlistSize(productId);
-    }
-
     // Enable or disable Move to Cart button
     const card = event.target.closest('.wishlist-card');
     const addButton = card.querySelector('.wishlist-add-cart');
     addButton.disabled = !selectedSize;
-    showMessage(
-      selectedSize
-        ? 'Size updated successfully.'
-        : 'Please select a size.'
-    );
+    updateWishlist(productId, true, selectedSize).then(function () {
+      showMessage(selectedSize ? 'Size updated successfully.' : 'Size cleared.');
+    }).catch(function (error) { showMessage(error.message); });
 
     console.log('Wishlist size updated:', productId, selectedSize);
   });
 
   // Handle Remove and Move to Cart buttons
-  wishlistGrid.addEventListener('click', function (event) {
+  wishlistGrid.addEventListener('click', async function (event) {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const card = button.closest('.wishlist-card');
@@ -285,59 +291,65 @@
 
     // Remove product
     if (action === 'remove') {
-      removeProduct(productId);
-      showMessage('Product removed from your wishlist.');
-      renderWishlist();
+      try {
+        await removeProduct(productId);
+        showMessage('Product removed from your wishlist.');
+        renderWishlist();
+      } catch (error) { showMessage(error.message); }
       return;
     }
 
     // Move one product to cart
     if (action === 'add-cart') {
-      const size = Store.getWishlistSize(productId);
+      const product = products.find(function (item) { return item.id === productId; });
+      const savedEntry = wishlistEntries.find(function (item) { return item.productId === productId; });
+      const size = savedEntry && savedEntry.size ? savedEntry.size :
+        (product.sizes && product.sizes.length === 1 && product.sizes[0] === 'One size' ? 'One size' : '');
       if (!size) {
         showMessage('Please select a size first.');
         return;
       }
 
-      const product = products.find(function (item) { return item.id === productId; });
       if (window.FitlyInventory.getStock(product, size) === 0) {
         showMessage('That size is out of stock.');
         return;
       }
       addProductToCart(productId, size);
-      removeProduct(productId);
-      showMessage('Product moved to your cart successfully.');
-      renderWishlist();
+      try {
+        await removeProduct(productId);
+        showMessage('Product moved to your cart successfully.');
+        renderWishlist();
+      } catch (error) { showMessage(error.message); }
     }
 
   });
 
   // Move All to Cart
-  moveAllButton.addEventListener('click', function () {
+  moveAllButton.addEventListener('click', async function () {
     const savedProducts = getSavedProducts();
     let movedCount = 0;
     let skippedCount = 0;
-    savedProducts.forEach(function (product) {
+    for (const product of savedProducts) {
       const sizes = product.sizes || [];
-      let size = Store.getWishlistSize(product.id);
+      const savedEntry = wishlistEntries.find(function (item) { return item.productId === product.id; });
+      let size = savedEntry && savedEntry.size ? savedEntry.size : '';
 
       // Handle One size products
       if (sizes.includes('One size') && !size) {
         size = 'One size';
-        Store.saveWishlistSize(product.id, size);
       }
 
       // Skip products without an available selected size.
       if (!size || !sizes.includes(size) || window.FitlyInventory.getStock(product, size) === 0) {
         skippedCount++;
-        return;
+        continue;
       }
 
       addProductToCart(product.id, size);
-      removeProduct(product.id);
+      await removeProduct(product.id);
       movedCount++;
 
-    });
+    }
 
     renderWishlist();
     if (movedCount > 0 && skippedCount > 0) {

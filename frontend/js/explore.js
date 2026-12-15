@@ -102,28 +102,8 @@
     document.getElementById('emptyState').hidden = products.length > 0;
   }
   function openProduct(id) {
-    const product = DEMO_PRODUCTS.find(function (item) { return item.id === id; });
-    if (!product) return;
-    state.selectedId = id;
-    document.getElementById('dialogImage').src = product.image;
-    document.getElementById('dialogImage').alt = product.imageAlt;
-    document.getElementById('dialogCategory').textContent = product.category;
-    document.getElementById('dialogTitle').textContent = product.name;
-    document.getElementById('dialogPrice').textContent = 'EGP ' + product.price.toLocaleString('en-EG');
-    document.getElementById('dialogDescription').textContent = product.description;
-    const stock = document.getElementById('dialogStock');
-    const inventory = inventoryStatus(product);
-    stock.textContent = inventory.status;
-    stock.classList.toggle('is-out', inventory.out);
-    stock.classList.toggle('is-low', inventory.lowStock);
-    const dialog = document.getElementById('productDialog');
-    dialog.classList.add('is-open'); dialog.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
-    document.querySelector('.dialog-close').focus();
-  }
-  function closeProduct() {
-    const dialog = document.getElementById('productDialog');
-    dialog.classList.remove('is-open'); dialog.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
-    if (state.selectedId) document.querySelector('[data-open-product="' + state.selectedId + '"]')?.focus();
+    const theme = document.documentElement.dataset.theme || 'light';
+    window.location.href = 'details.html?id=' + encodeURIComponent(id) + '&from=explore&theme=' + encodeURIComponent(theme);
   }
 
   document.getElementById('categoryTabs').addEventListener('click', function (event) {
@@ -181,15 +161,22 @@
   sortRoot.addEventListener('focusout', function (event) { if (!sortRoot.contains(event.relatedTarget)) closeSort(false); });
   document.addEventListener('click', function (event) { if (!sortRoot.contains(event.target)) closeSort(false); });
   grid.addEventListener('click', function (event) {
-    const open = event.target.closest('[data-open-product]');
-    if (open) { openProduct(open.dataset.openProduct); return; }
-    const heart = event.target.closest('[data-wishlist]'); if (!heart) return;
-    if (!user) { window.location.href = '../pages/signin.html'; return; }
-    const ids = Store.toggleWishlist(heart.dataset.wishlist);
-    const saved = ids.includes(heart.dataset.wishlist);
-    heart.classList.toggle('is-saved', saved); heart.textContent = saved ? '♥' : '♡'; heart.setAttribute('aria-pressed', String(saved)); heart.setAttribute('aria-label', saved ? 'Remove from wishlist' : 'Save to wishlist');
+    const heart = event.target.closest('[data-wishlist]');
+    if (heart) {
+      if (!user) { window.location.href = '../pages/signin.html'; return; }
+      const ids = Store.toggleWishlist(heart.dataset.wishlist);
+      const saved = ids.includes(heart.dataset.wishlist);
+      heart.classList.toggle('is-saved', saved);
+      heart.textContent = saved ? '♥' : '♡';
+      heart.setAttribute('aria-pressed', String(saved));
+      heart.setAttribute('aria-label', saved ? 'Remove from wishlist' : 'Save to wishlist');
+      return;
+    }
+    const card = event.target.closest('.product-card');
+    if (card) {
+      const open = card.querySelector('[data-open-product]');
+      if (open) openProduct(open.dataset.openProduct);
+    }
   });
-  document.querySelectorAll('[data-close-dialog]').forEach(function (button) { button.addEventListener('click', closeProduct); });
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && document.getElementById('productDialog').classList.contains('is-open')) closeProduct(); });
   render();
 })();

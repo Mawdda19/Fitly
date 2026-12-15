@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/explore.css">
-  <link rel="stylesheet" href="../css/details.css">
 </head>
 <body data-root=".." data-active="explore">
   <div id="site-header"></div>
@@ -66,150 +65,11 @@
   </main>
 
 
-  <div id="productDetailsMount">
-    <section
-      class="product-dialog"
-      id="productDialog"
-      aria-hidden="true"
-      aria-label="Product details"
-    >
-      <!-- Backdrop and animated details-page stars -->
-      <button
-        class="dialog-scrim"
-        type="button"
-        data-close-dialog
-        aria-label="Close product details"
-      ></button>
-
-      <span class="detail-star detail-star-one" aria-hidden="true">✦</span>
-      <span class="detail-star detail-star-two" aria-hidden="true">✧</span>
-      <span class="detail-star detail-star-three" aria-hidden="true">✳</span>
-
-      <!-- Product details dialog -->
-      <article class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
-        <!-- Dialog controls -->
-        <button
-          class="dialog-close"
-          id="detailsClose"
-          type="button"
-          data-close-dialog
-          aria-label="Close"
-        >
-          ×
-        </button>
-        <button
-          class="details-theme-toggle"
-          id="detailsThemeToggle"
-          type="button"
-          aria-label="Switch theme"
-        ></button>
-
-        <!-- Product image -->
-        <div class="dialog-image-wrap">
-          <img id="dialogImage" src="" alt="">
-        </div>
-
-        <!-- Product information and options -->
-        <div class="dialog-copy">
-          <p class="eyebrow" id="dialogCategory"></p>
-          <h2 id="dialogTitle"></h2>
-
-          <div class="dialog-rating" aria-label="Product rating">
-            <span aria-hidden="true">★★★★★</span>
-            <strong id="dialogRating"></strong>
-            <small id="dialogReviews"></small>
-          </div>
-
-          <p class="dialog-price" id="dialogPrice"></p>
-          <p class="dialog-description" id="dialogDescription"></p>
-          <p class="dialog-stock" id="dialogStock" aria-live="polite"></p>
-
-          <div class="dialog-option" id="dialogColorOption">
-            <div class="dialog-option-heading">
-              <span>Colour</span>
-              <span id="dialogColorName"></span>
-            </div>
-            <div
-              class="color-swatches"
-              id="dialogColors"
-              role="group"
-              aria-label="Choose a colour"
-            ></div>
-          </div>
-
-          <div class="dialog-option" id="dialogSizeOption">
-            <div class="dialog-option-heading">
-              <label for="dialogSize">Size</label>
-              <button
-                class="size-chart-trigger"
-                id="sizeChartTrigger"
-                type="button"
-                aria-expanded="false"
-                aria-controls="sizeChart"
-              >
-                Size guide
-              </button>
-            </div>
-            <select id="dialogSize" class="dialog-size"></select>
-            <p class="recommended-size" id="recommendedSize"></p>
-
-            <div class="size-chart" id="sizeChart" hidden>
-              <p>Size guide · measurements in cm</p>
-              <div class="size-chart-row">
-                <span>Size</span>
-                <span>Bust</span>
-                <span>Waist</span>
-                <span>Hips</span>
-              </div>
-              <div class="size-chart-row">
-                <span>S</span>
-                <span>84–88</span>
-                <span>66–70</span>
-                <span>90–94</span>
-              </div>
-              <div class="size-chart-row">
-                <span>M</span>
-                <span>89–94</span>
-                <span>71–76</span>
-                <span>95–100</span>
-              </div>
-              <div class="size-chart-row">
-                <span>L</span>
-                <span>95–102</span>
-                <span>77–84</span>
-                <span>101–108</span>
-              </div>
-              <div class="size-chart-row">
-                <span>XL</span>
-                <span>103–110</span>
-                <span>85–92</span>
-                <span>109–116</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Wishlist and cart actions -->
-          <div class="dialog-actions">
-            <button class="btn btn-solid" id="dialogAddCart" type="button">
-              Add to Cart
-            </button>
-            <button class="dialog-wishlist" id="dialogWishlist" type="button" aria-pressed="false">
-              ♡ <span>Save to Wishlist</span>
-            </button>
-          </div>
-
-          <p class="dialog-feedback" id="dialogFeedback" aria-live="polite"></p>
-          <p class="dialog-note">Thoughtfully chosen for your wardrobe · Free delivery on qualifying orders</p>
-        </div>
-      </article>
-    </section>
-  </div>
   <div id="site-footer"></div>
   <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme"></button>
   <script src="../js/storage.js"></script>
   <script src="../js/catalog.js"></script>
   <script src="../js/components.js"></script>
   <script src="../js/explore.js"></script>
-  <script src="../js/details.js"></script>
 </body>
 </html>

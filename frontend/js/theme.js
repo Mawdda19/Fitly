@@ -3,6 +3,8 @@
   const KEY = 'fitly_theme';
 
   function getSaved() {
+    const pageTheme = new URLSearchParams(window.location.search).get('theme');
+    if (pageTheme === 'light' || pageTheme === 'dark') return pageTheme;
     try { return localStorage.getItem(KEY); } catch (e) { return null; }
   }
 
