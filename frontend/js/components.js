@@ -11,6 +11,10 @@
 //   </body>
 // Set data-active="explore" on <body> to highlight the current link.
 (function () {
+  window.FitlyLoadingContent = function () {
+    return '<svg class="fitly-loading__heart" viewBox="0 0 100 110" aria-hidden="true"><path d="M24 64 C11 52 7 39 11 27 C16 12 29 8 40 13 C49 17 54 26 56 37 C59 19 70 8 82 11 C96 14 101 27 97 40 C92 57 76 69 62 82 C52 91 45 100 42 106" pathLength="1" /></svg><span>Loading…</span>';
+  };
+
   const root = document.body.getAttribute('data-root') || '.';
   const active = document.body.getAttribute('data-active') || '';
 
@@ -21,15 +25,19 @@
     { key: 'cart',     label: 'Cart',     href: root + '/pages/cart.html' }
   ];
 
+  function getActiveUser() {
+    return typeof Store === 'undefined' ? null : Store.getCurrentUser();
+  }
+
   function cartCount() {
     try {
-      return (typeof Store !== 'undefined' && Store.isLoggedIn())
+      return getActiveUser()
         ? Store.getCart().reduce(function (n, i) { return n + (i.qty || 1); }, 0) : 0;
     } catch (e) { return 0; }
   }
 
   function headerHTML() {
-    const loggedIn = typeof Store !== 'undefined' && Store.isLoggedIn();
+    const loggedIn = !!getActiveUser();
     const count = cartCount();
     const links = LINKS.map(function (l) {
       const badge = (l.key === 'cart' && count > 0) ? ' <span class="badge">' + count + '</span>' : '';
@@ -42,7 +50,7 @@
       : '<a href="' + root + '/pages/signin.html" class="btn btn-solid">Sign In</a>';
 
     return '<header class="site-header">' +
-             '<a href="' + root + '/index.html" class="site-logo">Fitly</a>' +
+             '<a href="' + root + '/index.html" class="site-logo">FITLY</a>' +
              '<button class="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNavigation"><span></span><span></span><span></span></button>' +
              '<nav class="site-navigation" id="siteNavigation" aria-label="Main navigation"><ul class="site-nav">' + links + '</ul></nav>' +
              '<div class="site-account">' + account + '</div>' +
@@ -61,7 +69,7 @@
   function footerHTML() {
     return '<footer class="site-footer">' +
       '<div class="footer-top"><div class="footer-inner">' +
-        '<a href="' + root + '/index.html" class="footer-logo">Fitly</a>' +
+        '<a href="' + root + '/index.html" class="footer-logo">FITLY</a>' +
         '<ul class="footer-list footer-col-1">' +
           '<li><a href="' + root + '/index.html">Home</a></li>' +
           '<li><a href="' + root + '/pages/explore.html">Explore</a></li>' +
@@ -95,6 +103,30 @@
     const f = document.getElementById('site-footer');
     if (h) h.innerHTML = headerHTML();
     if (f) f.innerHTML = footerHTML();
+
+    // Cart count in the header comes from the backend cart.
+    function updateCartBadge() {
+      const link = document.querySelector('.site-nav a[href$="cart.html"]');
+      if (!link) return;
+      const count = cartCount();
+      let badge = link.querySelector('.badge');
+      if (count > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'badge';
+          link.appendChild(document.createTextNode(' '));
+          link.appendChild(badge);
+        }
+        badge.textContent = count;
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+    window.addEventListener('fitly:cart', updateCartBadge);
+    // The Cart page loads the cart itself.
+    if (active !== 'cart' && getActiveUser() && typeof Store.loadCart === 'function') {
+      Store.loadCart().catch(function () {});
+    }
 
     const header = h && h.querySelector('.site-header');
     const menuToggle = header && header.querySelector('.nav-toggle');

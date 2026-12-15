@@ -103,6 +103,12 @@
   }
 
   // ----- side card + stats -----
+  var cartStatListening = false;
+  function updateCartStat() {
+    var cartQty = Store.getCart().reduce(function (n, i) { return n + (i.qty || 1); }, 0);
+    $('statCart').textContent = cartQty;
+  }
+
   function renderSide() {
     var name = user.name || 'Fitly member';
     $('sideName').textContent = name;
@@ -114,10 +120,22 @@
       ? 'Member since ' + since.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
       : '';
 
-    var cartQty = Store.getCart().reduce(function (n, i) { return n + (i.qty || 1); }, 0);
     $('statOrders').textContent = Store.getOrders().length;
-    $('statWishlist').textContent = Store.getWishlist().length;
-    $('statCart').textContent = cartQty;
+    updateCartStat();
+    if (!cartStatListening) {
+      cartStatListening = true;
+      window.addEventListener('fitly:cart', updateCartStat);
+    }
+
+    // Load wishlist count from the Backend API.
+    Store.getWishlistFromAPI()
+      .then(function (data) {
+        var products = Array.isArray(data.products) ? data.products : [];
+        $('statWishlist').textContent = products.length;
+      })
+      .catch(function () {
+        $('statWishlist').textContent = '—';
+      });
   }
 
   // ----- personal details -----
@@ -243,7 +261,6 @@
   // ----- change password -----
   var pwForm = $('passwordForm');
   clearOnInput(pwForm, 'passwordError');
-  
 
   pwForm.addEventListener('submit', function (e) {
     e.preventDefault();

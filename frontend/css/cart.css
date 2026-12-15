@@ -28,6 +28,7 @@
   margin-bottom: var(--space-2);
 }
 
+.cart-steps[hidden] { display: none !important; }
 .cart-steps {
   display: flex;
   gap: var(--space-3);
@@ -391,3 +392,4 @@
   .cart-item-side { grid-column: 1 / -1; flex-direction: row; align-items: center; }
   .grid-2 { grid-template-columns: 1fr; }
 }
+.cart-list.is-busy { opacity: 0.6; pointer-events: none; }

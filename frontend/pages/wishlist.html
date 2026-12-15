@@ -1,223 +1,188 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="light">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Wishlist | Fitly</title>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
-    rel="stylesheet"
-  >
-  <!-- Shared CSS -->
-  <link rel="stylesheet" href="../css/variables.css">
-  <link rel="stylesheet" href="../css/base.css">
-  <link rel="stylesheet" href="../css/components.css">
-  <!-- Wishlist CSS -->
-  <link rel="stylesheet" href="../css/wishlist.css">
-  <!-- Theme -->
-  <script src="../js/theme.js"></script>
-</head>
-<body data-root=".." data-active="wishlist">
-  <!-- Shared Header -->
-  <div id="site-header"></div>
-  <!-- Wishlist Content -->
-  <main class="wishlist-page">
-    <section class="wishlist-container">
-      <!-- Wishlist Heading -->
-      <div class="wishlist-heading">
-        <div class="wishlist-heading-text">
-          <p class="wishlist-eyebrow">
-            YOUR PERSONAL COLLECTION
-          </p>
-          <h1>My Wishlist ♡</h1>
-          <p class="wishlist-description">
-            Your favorite styles, all in one place.
-          </p>
-        </div>
-        <!-- Move All to Cart -->
-        <button
-          type="button"
-          class="wishlist-move-all"
-          id="moveAllToCart"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="M5 8h14l1 13H4L5 8Z"/>
-            <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
-          </svg>
-          Move All to Cart →
-        </button>
-      </div>
-      <div class="wishlist-content">
-        <!-- Success Message -->
-        <div
-          id="wishlistMessage"
-          class="wishlist-message"
-          role="status"
-          aria-live="polite"
-          hidden
-        ></div>
-        <!-- Wishlist Toolbar -->
-        <div class="wishlist-toolbar">
-          <h2>
-            Saved Items
-            <span id="wishlistCount">(0)</span>
-          </h2>
-          <!-- Sort Products -->
-          <div class="wishlist-sort">
-            <label for="wishlistSort">
-              Sort by:
-            </label>
-            <select id="wishlistSort">
-              <option value="recent">
-                Recently Added
-              </option>
-              <option value="name">
-                Name: A to Z
-              </option>
-              <option value="price-low">
-                Price: Low to High
-              </option>
-              <option value="price-high">
-                Price: High to Low
-              </option>
-            </select>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Wishlist | Fitly</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Shared CSS -->
+    <link rel="stylesheet" href="../css/variables.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/components.css" />
+    <!-- Wishlist CSS -->
+    <link rel="stylesheet" href="../css/wishlist.css" />
+    <!-- Theme -->
+    <script src="../js/theme.js"></script>
+  </head>
+  <body data-root=".." data-active="wishlist">
+    <!-- Shared Header -->
+    <div id="site-header"></div>
+    <!-- Wishlist Content -->
+    <main class="wishlist-page">
+      <section class="wishlist-container">
+        <!-- Wishlist Heading -->
+        <div class="wishlist-heading">
+          <div class="wishlist-heading-text">
+            <p class="wishlist-eyebrow">YOUR PERSONAL COLLECTION</p>
+            <h1>My Wishlist ♡</h1>
+            <p class="wishlist-description">
+              Your favorite styles, all in one place.
+            </p>
           </div>
+          <!-- Move All to Cart -->
+          <button type="button" class="wishlist-move-all" id="moveAllToCart">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 8h14l1 13H4L5 8Z" />
+              <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+            </svg>
+            Move All to Cart →
+          </button>
         </div>
-        <!-- Products will appear here -->
-        <div
-          class="wishlist-grid"
-          id="wishlistGrid"
-        ></div>
-        <!-- Empty Wishlist -->
-        <div
-          class="wishlist-empty"
-          id="wishlistEmpty"
-          hidden
-        >
-          <div class="wishlist-empty-card">
-            <!-- Empty State Illustration -->
-            <div class="wishlist-empty-art">
-              <div class="wishlist-empty-circle"></div>
-              <div class="wishlist-empty-paper">
-                <!-- Sad Paper Illustration -->
-                <svg
-                  class="wishlist-sad-paper"
-                  viewBox="0 0 100 110"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <!-- Paper Shape -->
-                  <path
-                    d="M20 8H61L82 29V96C82 100 79 103 75 103H20C16 103 13 100 13 96V15C13 11 16 8 20 8Z"
-                    fill="var(--surface)"
-                    stroke="var(--accent)"
-                    stroke-width="2.5"
-                    stroke-linejoin="round"
-                  />
-                  <!-- Folded Corner -->
-                  <path
-                    d="M61 8V24C61 27 64 30 67 30H82"
-                    stroke="var(--accent)"
-                    stroke-width="2.5"
-                    stroke-linejoin="round"
-                  />
-                  <!-- Eyes -->
-                  <circle
-                    cx="37"
-                    cy="53"
-                    r="2.8"
-                    fill="var(--accent)"
-                  />
-                  <circle
-                    cx="59"
-                    cy="53"
-                    r="2.8"
-                    fill="var(--accent)"
-                  />
-                  <!-- Sad Mouth -->
-                  <path
-                    d="M35 76C42 66 54 66 62 76"
-                    stroke="var(--accent)"
-                    stroke-width="2.8"
-                    stroke-linecap="round"
-                  />
-                  <!-- Decorative Line -->
-                  <path
-                    d="M29 88H65"
-                    stroke="var(--border)"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  />
-                </svg>
-                <!-- Heart Icon -->
-                <div class="wishlist-art-heart">
+        <div class="wishlist-content">
+          <!-- Success Message -->
+          <div
+            id="wishlistMessage"
+            class="wishlist-message"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+          <!-- Wishlist Toolbar -->
+          <div class="wishlist-toolbar">
+            <h2>
+              Saved Items
+              <span id="wishlistCount">(0)</span>
+            </h2>
+            <!-- Sort Products -->
+            <div class="wishlist-sort sort-control" id="wishlistSortControl">
+              <label class="sort-caption" for="wishlistSortTrigger">Sort</label>
+              <select id="wishlistSort" class="wishlist-sort-value" tabindex="-1" aria-hidden="true">
+                <option value="recent">Recently Added</option>
+                <option value="name">Name: A to Z</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+              </select>
+              <div class="sort-select">
+                <button class="sort-trigger" id="wishlistSortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="wishlistSortMenu">
+                  <span id="wishlistSortCurrent">Recently Added</span><span class="sort-chevron" aria-hidden="true"></span>
+                </button>
+                <div class="sort-menu" id="wishlistSortMenu" role="listbox" aria-label="Sort wishlist" hidden>
+                  <button type="button" role="option" aria-selected="true" tabindex="-1" data-sort="recent">Recently Added</button>
+                  <button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="name">Name: A to Z</button>
+                  <button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="price-low">Price: Low to High</button>
+                  <button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="price-high">Price: High to Low</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Products will appear here -->
+          <div class="wishlist-grid" id="wishlistGrid"></div>
+          <!-- Empty Wishlist -->
+          <div class="wishlist-empty" id="wishlistEmpty" hidden>
+            <div class="wishlist-empty-card">
+              <!-- Empty State Illustration -->
+              <div class="wishlist-empty-art">
+                <div class="wishlist-empty-circle"></div>
+                <div class="wishlist-empty-paper">
+                  <!-- Sad Paper Illustration -->
                   <svg
-                    viewBox="0 0 24 24"
+                    class="wishlist-sad-paper"
+                    viewBox="0 0 100 110"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                     aria-hidden="true"
                   >
+                    <!-- Paper Shape -->
                     <path
-                      d="M20.8 4.6C18.7 2.5 15.3 2.5 13.2 4.6L12 5.8L10.8 4.6C8.7 2.5 5.3 2.5 3.2 4.6C1.1 6.7 1.1 10.1 3.2 12.2L12 21L20.8 12.2C22.9 10.1 22.9 6.7 20.8 4.6Z"
-                      fill="var(--accent)"
+                      d="M20 8H61L82 29V96C82 100 79 103 75 103H20C16 103 13 100 13 96V15C13 11 16 8 20 8Z"
+                      fill="var(--surface)"
+                      stroke="var(--accent)"
+                      stroke-width="2.5"
+                      stroke-linejoin="round"
+                    />
+                    <!-- Folded Corner -->
+                    <path
+                      d="M61 8V24C61 27 64 30 67 30H82"
+                      stroke="var(--accent)"
+                      stroke-width="2.5"
+                      stroke-linejoin="round"
+                    />
+                    <!-- Eyes -->
+                    <circle cx="37" cy="53" r="2.8" fill="var(--accent)" />
+                    <circle cx="59" cy="53" r="2.8" fill="var(--accent)" />
+                    <!-- Sad Mouth -->
+                    <path
+                      d="M35 76C42 66 54 66 62 76"
+                      stroke="var(--accent)"
+                      stroke-width="2.8"
+                      stroke-linecap="round"
+                    />
+                    <!-- Decorative Line -->
+                    <path
+                      d="M29 88H65"
+                      stroke="var(--border)"
+                      stroke-width="2"
+                      stroke-linecap="round"
                     />
                   </svg>
+                  <!-- Heart Icon -->
+                  <div class="wishlist-art-heart">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M20.8 4.6C18.7 2.5 15.3 2.5 13.2 4.6L12 5.8L10.8 4.6C8.7 2.5 5.3 2.5 3.2 4.6C1.1 6.7 1.1 10.1 3.2 12.2L12 21L20.8 12.2C22.9 10.1 22.9 6.7 20.8 4.6Z"
+                        fill="var(--accent)"
+                      />
+                    </svg>
+                  </div>
                 </div>
+                <!-- Decorative Sparkles -->
+                <span class="wishlist-art-sparkle sparkle-one"> </span>
+                <span class="wishlist-art-sparkle sparkle-two"> </span>
               </div>
-              <!-- Decorative Sparkles -->
-              <span class="wishlist-art-sparkle sparkle-one">
-              </span>
-              <span class="wishlist-art-sparkle sparkle-two">
-              </span>
+              <!-- Empty State Text -->
+              <h2>Your wishlist is empty!</h2>
+              <p>Explore more and shortlist some items</p>
+              <!-- Start Shopping Button -->
+              <a href="explore.html" class="wishlist-empty-button">
+                START SHOPPING
+              </a>
             </div>
-            <!-- Empty State Text -->
-            <h2>Your wishlist is empty!</h2>
-            <p>
-              Explore more and shortlist some items
-            </p>
-            <!-- Start Shopping Button -->
-            <a
-              href="explore.html"
-              class="wishlist-empty-button"
-            >
-              START SHOPPING
-            </a>
           </div>
         </div>
-      </div>
-      <!-- Keep Browsing -->
-      <div class="wishlist-browsing">
-        <span>Keep Browsing</span>
-      </div>
-      <!-- Continue Shopping -->
-      <div class="wishlist-continue">
-        <a href="explore.html">
-          Continue Shopping →
-        </a>
-      </div>
-    </section>
-  </main>
-  <!-- Shared Footer -->
-  <div id="site-footer"></div>
-  <!-- Theme Toggle -->
-  <button
-    class="theme-toggle"
-    id="themeToggle"
-    type="button"
-    aria-label="Switch theme"
-  ></button>
-  <!-- Shared JavaScript -->
-  <script src="../js/storage.js"></script>
-  <script src="../js/catalog.js"></script>
-  <script src="../js/components.js"></script>
-  <script src="../js/wishlist.js"></script>
-</body>
+        <!-- Keep Browsing -->
+        <div class="wishlist-browsing">
+          <span>Keep Browsing</span>
+        </div>
+        <!-- Continue Shopping -->
+        <div class="wishlist-continue">
+          <a href="explore.html"> Continue Shopping → </a>
+        </div>
+      </section>
+    </main>
+    <!-- Shared Footer -->
+    <div id="site-footer"></div>
+    <!-- Theme Toggle -->
+    <button
+      class="theme-toggle"
+      id="themeToggle"
+      type="button"
+      aria-label="Switch theme"
+    ></button>
+    <!-- Shared JavaScript -->
+    <script src="../js/storage.js"></script>
+    <script src="../js/catalog.js"></script>
+    <script src="../js/components.js"></script>
+    <script src="../js/wishlist.js"></script>
+  </body>
 </html>

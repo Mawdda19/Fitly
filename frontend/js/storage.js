@@ -2,23 +2,67 @@
 // When the backend comes in Phase 2, we replace the insides with API calls and the pages stay the same.
 const Store = (function () {
   const KEYS = {
-    users: 'fitly_users',         // [{ id, name, email, password, sizes:{height,weight,bust,waist,hips}, interests:[] }]
-    session: 'fitly_session',     // userId or null  (isLoggedIn)
+    users: 'fitly_users',
+    session: 'fitly_session',
     wishlist: 'fitly_wishlist',
-    wishlistSizes: 'fitly_wishlist_sizes',  // { userId: // {productId} }
-    cart: 'fitly_cart',           // { userId: [{ productId, size, qty }] }
-    orders: 'fitly_orders'        // [{ id, userId, items, subtotal, shipping, discount, total, date, status }]
+    wishlistSizes: 'fitly_wishlist_sizes',
+    orders: 'fitly_orders'
   };
+
+  // ----- cart (lives in the backend; this is only an in-memory copy of it) -----
+  // Items look like { productId, size, qty }. Always call Store.loadCart() first,
+  // then Store.getCart() returns the loaded copy.
+  let cartCache = [];
+
+  function cartApiBase() {
+    return window.FITLY_API_BASE || "http://localhost:5000";
+  }
+
+  function setCartFromResponse(data) {
+    cartCache = (data.items || []).map(function (line) {
+      return { productId: line.productId, size: line.size, qty: line.quantity };
+    });
+    window.dispatchEvent(new CustomEvent('fitly:cart'));
+    return cartCache;
+  }
+
+  async function cartRequest(method, path, body) {
+    let response;
+    try {
+      response = await fetch(cartApiBase() + path, {
+        method: method,
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": read(KEYS.session, null)
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) {
+      throw new Error("Could not reach the server. Please try again.");
+    }
+
+    const data = await response.json().catch(function () { return {}; });
+
+    if (!response.ok) {
+      throw new Error(data.error || "Cart request failed.");
+    }
+
+    return data;
+  }
 
   function read(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : fallback;
-    } catch (e) { return fallback; }
+    } catch (e) {
+      return fallback;
+    }
   }
 
   function write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
   }
 
   return {
@@ -27,88 +71,258 @@ const Store = (function () {
     write,
 
     // ----- users / session -----
-    getUsers() { return read(KEYS.users, []); },
-    saveUsers(users) { write(KEYS.users, users); },
-    getSessionId() { return read(KEYS.session, null); },
-    setSessionId(id) { write(KEYS.session, id); },
-    isLoggedIn() { return this.getSessionId() !== null; },
+    getUsers() {
+      return read(KEYS.users, []);
+    },
+
+    saveUsers(users) {
+      write(KEYS.users, users);
+    },
+
+    getSessionId() {
+      return read(KEYS.session, null);
+    },
+
+    setSessionId(id) {
+      write(KEYS.session, id);
+    },
+
+    isLoggedIn() {
+      return !!this.getCurrentUser();
+    },
+
     getCurrentUser() {
       const id = this.getSessionId();
       if (id === null) return null;
-      return this.getUsers().find(function (u) { return u.id === id; }) || null;
-    },
-    logout() { write(KEYS.session, null); },
 
-    // ----- wishlist -----
+      return this.getUsers().find(function (u) {
+        return u.id === id;
+      }) || null;
+    },
+
+    logout() {
+      write(KEYS.session, null);
+    },
+
+    // ----- wishlist (legacy localStorage functions) -----
     getWishlist() {
       const id = this.getSessionId();
       if (id === null) return [];
+
       return (read(KEYS.wishlist, {})[id]) || [];
     },
+
     toggleWishlist(productId) {
       const id = this.getSessionId();
       if (id === null) return [];
+
       const all = read(KEYS.wishlist, {});
       const list = all[id] || [];
       const i = list.indexOf(productId);
-      if (i === -1) list.push(productId); else list.splice(i, 1);
+
+      if (i === -1) {
+        list.push(productId);
+      } else {
+        list.splice(i, 1);
+      }
+
       all[id] = list;
       write(KEYS.wishlist, all);
+
       return list;
     },
-    // Save or update the selected size for a wishlist product
+
     saveWishlistSize(productId, size) {
       const id = this.getSessionId();
       if (id === null) return;
+
       const all = read(KEYS.wishlistSizes, {});
       const userSizes = all[id] || {};
+
       userSizes[productId] = size;
       all[id] = userSizes;
+
       write(KEYS.wishlistSizes, all);
-    }, 
-    // Get the saved size for a wishlist product
+    },
+
     getWishlistSize(productId) {
       const id = this.getSessionId();
       if (id === null) return null;
+
       const all = read(KEYS.wishlistSizes, {});
+
       return (all[id] && all[id][productId]) || null;
     },
-    // Remove the saved size when a product is removed
+
     removeWishlistSize(productId) {
       const id = this.getSessionId();
       if (id === null) return;
+
       const all = read(KEYS.wishlistSizes, {});
+
       if (all[id]) {
         delete all[id][productId];
         write(KEYS.wishlistSizes, all);
       }
-    },  
-
-
-
-    // ----- cart -----
-    getCart() {
-      const id = this.getSessionId();
-      if (id === null) return [];
-      return (read(KEYS.cart, {})[id]) || [];
     },
-    saveCart(items) {
-      const id = this.getSessionId();
-      if (id === null) return;
-      const all = read(KEYS.cart, {});
-      all[id] = items;
-      write(KEYS.cart, all);
+
+    // ----- wishlist API -----
+    async getWishlistFromAPI() {
+      const response = await fetch(
+        (window.FITLY_API_BASE || "http://localhost:5000") + "/api/wishlist",
+        {
+          headers: {
+            "x-user-id": this.getSessionId()
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not load wishlist.");
+      }
+
+      return data;
+    },
+
+    async addToWishlistAPI(productId, size = null) {
+      const response = await fetch(
+        (window.FITLY_API_BASE || "http://localhost:5000") + "/api/wishlist",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-user-id": this.getSessionId()
+          },
+          body: JSON.stringify({
+            productId: productId,
+            size: size
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not add product to wishlist.");
+      }
+
+      return data;
+    },
+
+    async updateWishlistSizeAPI(productId, size) {
+      const response = await fetch(
+        (window.FITLY_API_BASE || "http://localhost:5000") +
+          "/api/wishlist/" + encodeURIComponent(productId),
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "x-user-id": this.getSessionId()
+          },
+          body: JSON.stringify({
+            size: size
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not update wishlist size.");
+      }
+
+      return data;
+    },
+
+    async removeFromWishlistAPI(productId) {
+      const response = await fetch(
+        (window.FITLY_API_BASE || "http://localhost:5000") +
+          "/api/wishlist/" + encodeURIComponent(productId),
+        {
+          method: "DELETE",
+          headers: {
+            "x-user-id": this.getSessionId()
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not remove product from wishlist.");
+      }
+
+      return data;
+    },
+
+    // ----- cart API -----
+    // The copy loaded by loadCart() / the last cart action (no network call).
+    getCart() {
+      return cartCache;
+    },
+
+    // GET /api/cart
+    async loadCart() {
+      if (this.getSessionId() === null) {
+        cartCache = [];
+        return cartCache;
+      }
+      return setCartFromResponse(await cartRequest("GET", "/api/cart"));
+    },
+
+    // POST /api/cart  (same product + size: the quantity is added)
+    async addToCartAPI(productId, size, quantity = 1) {
+      return setCartFromResponse(
+        await cartRequest("POST", "/api/cart", {
+          productId: productId,
+          size: size,
+          quantity: quantity
+        })
+      );
+    },
+
+    // PUT /api/cart/:productId  (sets the quantity of one line)
+    async updateCartItemAPI(productId, size, quantity) {
+      return setCartFromResponse(
+        await cartRequest("PUT", "/api/cart/" + encodeURIComponent(productId), {
+          size: size,
+          quantity: quantity
+        })
+      );
+    },
+
+    // DELETE /api/cart/:productId?size=M
+    async removeCartItemAPI(productId, size) {
+      return setCartFromResponse(
+        await cartRequest(
+          "DELETE",
+          "/api/cart/" + encodeURIComponent(productId) +
+            "?size=" + encodeURIComponent(size)
+        )
+      );
+    },
+
+    // DELETE /api/cart
+    async clearCartAPI() {
+      return setCartFromResponse(await cartRequest("DELETE", "/api/cart"));
     },
 
     // ----- orders -----
     getOrders() {
       const id = this.getSessionId();
       if (id === null) return [];
-      return read(KEYS.orders, []).filter(function (o) { return o.userId === id; });
+
+      return read(KEYS.orders, []).filter(function (o) {
+        return String(o.userId) === String(id);
+      });
     },
+
     addOrder(order) {
       const all = read(KEYS.orders, []);
       all.push(order);
+
       write(KEYS.orders, all);
     }
   };

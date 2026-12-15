@@ -1,5 +1,61 @@
-(function () {
-  const products = window.FitlyCatalog || [];
+(async function () {
+  const cartLoading = document.getElementById('cartLoading');
+  const guestState = document.getElementById('stateGuest');
+  const emptyState = document.getElementById('stateEmpty');
+  const cartSteps = document.getElementById('cartSteps');
+  const hasUser = Store.isLoggedIn();
+  if (!hasUser) {
+    guestState.hidden = false;
+    cartSteps.hidden = true;
+    return;
+  }
+
+  // The cart lives in the backend: load it first (GET /api/cart).
+  cartLoading.innerHTML = window.FitlyLoadingContent();
+  cartLoading.hidden = false;
+  try {
+    await Store.loadCart();
+  } catch (error) {
+    cartLoading.hidden = true;
+    console.error('Could not load the cart:', error);
+    emptyState.querySelector('h2').textContent = 'Your cart could not be loaded';
+    emptyState.querySelector('p').textContent = error.message || 'Please make sure the server is running, then refresh this page.';
+    emptyState.hidden = false;
+    cartSteps.hidden = true;
+    return;
+  }
+  cartLoading.hidden = true;
+
+  const restoreOrder = window.location.hash === '#confirmation' && Store.getCart().length === 0
+    ? Store.getOrders().slice(-1)[0] || null
+    : null;
+
+  if (Store.getCart().length === 0 && !restoreOrder) {
+    emptyState.hidden = false;
+    return;
+  }
+
+  let products = [];
+  if (!restoreOrder || Store.getCart().length > 0) {
+    cartLoading.innerHTML = window.FitlyLoadingContent();
+    cartLoading.hidden = false;
+    try {
+      products = await window.loadFitlyCatalog();
+    } catch (error) {
+      cartLoading.hidden = true;
+      console.error('Could not load cart products:', error);
+      const errorState = document.getElementById('stateEmpty');
+      if (errorState) {
+        errorState.querySelector('h2').textContent = 'Your cart could not be loaded';
+        errorState.querySelector('p').textContent = 'Please make sure the product API is running, then refresh this page.';
+        errorState.hidden = false;
+      }
+      const steps = document.getElementById('cartSteps');
+      if (steps) steps.hidden = true;
+      return;
+    }
+    cartLoading.hidden = true;
+  }
 
   // ----- pricing rules -----
   const SHIPPING_FEE = 60;
@@ -24,7 +80,7 @@
   };
 
   let promo = null;      // { code, ...rule }
-  let view = 'cart';     // 'cart' | 'checkout' | 'done'
+  let view = window.location.hash === '#checkout' ? 'checkout' : 'cart';
 
   // ----- helpers -----
   function money(n) { return 'EGP ' + Number(n).toLocaleString('en-EG'); }
@@ -49,11 +105,22 @@
     return lines;
   }
 
-  function saveLines(lines) {
-    Store.saveCart(lines.map(function (l) {
-      return { productId: l.product.id, size: l.size, qty: l.qty };
-    }));
+  // Run one cart change against the backend, then redraw from the updated cart.
+  let busy = false;
+  async function runCartAction(action) {
+    if (busy) return;
+    busy = true;
+    el.list.classList.add('is-busy');
+    try {
+      await action();
+    } catch (error) {
+      showMessage(error.message || 'We could not update your cart.');
+    } finally {
+      busy = false;
+      el.list.classList.remove('is-busy');
+    }
     updateHeaderBadge();
+    render();
   }
 
   function updateHeaderBadge() {
@@ -93,9 +160,27 @@
     showMessage.t = setTimeout(function () { el.message.hidden = true; }, 3500);
   }
 
+  function orderErrorMessage(code) {
+    const messages = {
+      AUTH_REQUIRED: 'Your sign-in session expired. Please sign in again.',
+      INVALID_CART: 'Please review the items and quantities in your cart, then try again.',
+      INCOMPLETE_DETAILS: 'Please complete your delivery and payment details.',
+      PRODUCT_UNAVAILABLE: 'An item or size is no longer available. Please review your cart.',
+      MAX_QTY: 'You can order up to 10 pieces of one size.',
+      STOCK_UNCONFIGURED: 'We could not verify stock for one of these sizes. Please try again later.',
+      OUT_OF_STOCK: 'That size just sold out. Please update your cart and try another size.',
+      PROMO_INVALID: 'That promo code is not valid. Please remove it and try again.'
+    };
+    return messages[code] || 'We could not place your order. Please check your details and try again.';
+  }
+
   // ----- rendering -----
   function setStep(step, keepScroll) {
     view = step;
+    const hash = step === 'checkout' ? '#checkout' : (step === 'done' ? '#confirmation' : '');
+    if (window.location.hash !== hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search + hash);
+    }
     const n = step === 'cart' ? 1 : step === 'checkout' ? 2 : 3;
     Array.prototype.forEach.call(el.steps.children, function (li) {
       const s = Number(li.getAttribute('data-step'));
@@ -125,8 +210,6 @@
     el.steps.hidden = false;
 
     const lines = getLines();
-    // Clean up cart if some products vanished from the catalog
-    if (lines.length !== Store.getCart().length) saveLines(lines);
 
     if (!lines.length) {
       el.empty.hidden = false;
@@ -186,21 +269,24 @@
     if (!line) return;
 
     const action = btn.getAttribute('data-action');
-    if (action === 'inc' && line.qty < MAX_QTY) line.qty += 1;
-    if (action === 'dec' && line.qty > 1) line.qty -= 1;
-    if (action === 'remove') {
-      lines.splice(index, 1);
-      showMessage(line.product.name + ' was removed from your cart.');
+    if (action === 'inc' && line.qty < MAX_QTY) {
+      runCartAction(function () { return Store.updateCartItemAPI(line.product.id, line.size, line.qty + 1); });
+    } else if (action === 'dec' && line.qty > 1) {
+      runCartAction(function () { return Store.updateCartItemAPI(line.product.id, line.size, line.qty - 1); });
+    } else if (action === 'remove') {
+      runCartAction(async function () {
+        await Store.removeCartItemAPI(line.product.id, line.size);
+        showMessage(line.product.name + ' was removed from your cart.');
+      });
     }
-    saveLines(lines);
-    render();
   });
 
   $('clearCart').addEventListener('click', function () {
     if (!window.confirm('Remove all items from your cart?')) return;
-    saveLines([]);
-    promo = null;
-    render();
+    runCartAction(async function () {
+      await Store.clearCartAPI();
+      promo = null;
+    });
   });
 
   // ----- promo code -----
@@ -311,7 +397,7 @@
   });
 
   // ----- place the order -----
-  el.form.addEventListener('submit', function (e) {
+  el.form.addEventListener('submit', async function (e) {
     e.preventDefault();
     el.formError.textContent = '';
 
@@ -322,36 +408,54 @@
     if (!validate()) { el.formError.textContent = 'Please fix the highlighted fields.'; return; }
 
     el.confirm.disabled = true;
-    const totals = calcTotals(lines);
-    const order = {
-      id: 'FT-' + Date.now().toString(36).toUpperCase(),
-      userId: user.id,
-      items: lines.map(function (l) {
-        return { productId: l.product.id, name: l.product.name, image: l.product.image,
-                 size: l.size, qty: l.qty, price: l.product.price };
-      }),
-      subtotal: totals.subtotal,
-      shipping: totals.shipping,
-      discount: totals.discount,
-      total: totals.total,
-      promoCode: promo ? promo.code : null,
-      payment: currentPayment(),             // method name only. Card details are never stored.
-      address: {
-        fullName: $('fullName').value.trim(),
-        phone: $('phone').value.replace(/\s/g, ''),
-        street: $('address').value.trim(),
-        city: $('city').value,
-        notes: $('notes').value.trim()
-      },
-      date: new Date().toISOString(),
-      status: 'Confirmed'
-    };
+    el.confirm.textContent = 'Placing order…';
+    try {
+      const response = await fetch(window.FITLY_API_BASE + '/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: String(user.id),
+          items: lines.map(function (line) {
+            return { productId: line.product.id, size: line.size, qty: line.qty };
+          }),
+          promoCode: promo ? promo.code : null,
+          payment: currentPayment(),
+          address: {
+            fullName: $('fullName').value.trim(),
+            phone: $('phone').value.replace(/\s/g, ''),
+            street: $('address').value.trim(),
+            city: $('city').value,
+            notes: $('notes').value.trim()
+          }
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const error = new Error('Order request rejected.');
+        error.apiCode = result.code;
+        throw error;
+      }
 
-    Store.addOrder(order);   // save the order
-    Store.saveCart([]);      // clear the cart
-    promo = null;
-    updateHeaderBadge();
-    showConfirmation(order);
+      const order = result;
+      Store.addOrder(order);
+      try {
+        await Store.clearCartAPI();
+      } catch (clearError) {
+        console.error('The order was placed but the cart could not be cleared:', clearError);
+      }
+      promo = null;
+      updateHeaderBadge();
+      showConfirmation(order);
+    } catch (error) {
+      el.formError.textContent = error.apiCode
+        ? orderErrorMessage(error.apiCode)
+        : (error instanceof TypeError
+          ? 'We could not connect to checkout. Please try again in a moment.'
+          : 'We could not place your order. Please check your details and try again.');
+    } finally {
+      el.confirm.disabled = false;
+      el.confirm.textContent = 'Confirm Order';
+    }
   });
 
   function showConfirmation(order) {
@@ -376,5 +480,11 @@
     el.steps.hidden = false;
   }
 
-  document.addEventListener('DOMContentLoaded', render);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (restoreOrder) showConfirmation(restoreOrder); else render();
+    }, { once: true });
+  } else {
+    if (restoreOrder) showConfirmation(restoreOrder); else render();
+  }
 })();

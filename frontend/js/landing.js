@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 const API_URL = "http://localhost:5000/api/products";
+=======
+const API_URL = (window.FITLY_API_BASE || "http://localhost:5000") + "/api/products?landing=true";
+>>>>>>> origin/main
 
 const landingTags = [
   "Chic Street",
@@ -12,7 +16,7 @@ async function loadLandingProducts() {
 
   if (!grid) return;
 
-  grid.textContent = "Loading products...";
+  grid.innerHTML = '<div class="fitly-loading" role="status" aria-live="polite">' + window.FitlyLoadingContent() + '</div>';
 
   try {
     const response = await fetch(API_URL);
@@ -45,6 +49,7 @@ async function loadLandingProducts() {
       card.className = "visual-card";
 
       const image = document.createElement("img");
+<<<<<<< HEAD
 
       image.src = product.image.replace(
         /^\.\.\/assets\//,
@@ -52,6 +57,10 @@ async function loadLandingProducts() {
       );
 
       image.alt = product.imageAlt || product.name;
+=======
+      image.src = new URL(product.image, new URL("pages/", window.location.href)).href;
+      image.alt = product.name;
+>>>>>>> origin/main
 
       const tag = document.createElement("span");
       tag.className = "visual-tag";
