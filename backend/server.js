@@ -276,7 +276,130 @@ app.delete("/api/wishlist/:productId", requireWishlistUser, async (req, res) => 
 });
 
 
+const MAX_CART_QUANTITY = 10;
 
+function parseQuantity(value, fallback) {
+  const quantity = value === undefined || value === null ? fallback : value;
+  return Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_CART_QUANTITY ? quantity : null;
+}
+
+// Build the cart response: every line joined with its full product.
+async function buildCart(user) {
+  const ids = user.cart.map((line) => line.productId);
+  const products = await Product.find({ productId: { $in: ids } }).lean();
+  const byId = new Map(products.map((product) => [product.productId, product]));
+  const items = user.cart
+    .filter((line) => byId.has(line.productId))
+    .map((line) => {
+      const product = byId.get(line.productId);
+      return {
+        productId: line.productId,
+        size: line.size,
+        quantity: line.qty,
+        product: { ...product, id: product.productId, stockBySize: product.stockBySize || {} }
+      };
+    });
+  return {
+    items,
+    count: items.reduce((sum, item) => sum + item.quantity, 0),
+    subtotal: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+  };
+}
+
+// GET /api/cart - the current user's cart.
+app.get("/api/cart", requireWishlistUser, async (req, res) => {
+  const user = await User.findById(req.user._id).select("cart");
+  return res.json(await buildCart(user));
+});
+
+// POST /api/cart - add a product (adds to the quantity if the same size is already there).
+app.post("/api/cart", requireWishlistUser, async (req, res) => {
+  const body = req.body || {};
+  const productId = typeof body.productId === "string" ? body.productId.trim() : "";
+  const size = typeof body.size === "string" ? body.size.trim() : "";
+  const quantity = parseQuantity(body.quantity !== undefined ? body.quantity : body.qty, 1);
+
+  if (!productId || !size) {
+    return res.status(400).json({ error: "Product ID and size are required." });
+  }
+  if (quantity === null) {
+    return res.status(400).json({ error: "Quantity must be a whole number from 1 to " + MAX_CART_QUANTITY + "." });
+  }
+
+  const product = await Product.findOne({ productId }).lean();
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  if (!product.sizes.includes(size)) {
+    return res.status(400).json({ error: "Selected size is not available for this product." });
+  }
+
+  const user = await User.findById(req.user._id);
+  const line = user.cart.find((item) => item.productId === productId && item.size === size);
+  const newQuantity = (line ? line.qty : 0) + quantity;
+
+  if (newQuantity > MAX_CART_QUANTITY) {
+    return res.status(400).json({ error: "You can add up to " + MAX_CART_QUANTITY + " of one size." });
+  }
+  const stock = product.stockBySize && product.stockBySize[size];
+  if (Number.isInteger(stock) && stock < newQuantity) {
+    return res.status(400).json({ error: "There is not enough stock for that size." });
+  }
+
+  if (line) line.qty = newQuantity;
+  else user.cart.push({ productId, size, qty: quantity });
+  await user.save();
+
+  return res.status(201).json({ message: "Product added to cart.", ...(await buildCart(user)) });
+});
+
+// PUT /api/cart/:productId - set the quantity of one line. Body: { size, quantity }.
+app.put("/api/cart/:productId", requireWishlistUser, async (req, res) => {
+  const productId = req.params.productId;
+  const body = req.body || {};
+  const size = typeof body.size === "string" ? body.size.trim() : "";
+  const quantity = parseQuantity(body.quantity !== undefined ? body.quantity : body.qty, null);
+
+  if (!size) return res.status(400).json({ error: "Size is required." });
+  if (quantity === null) {
+    return res.status(400).json({ error: "Quantity must be a whole number from 1 to " + MAX_CART_QUANTITY + "." });
+  }
+
+  const user = await User.findById(req.user._id);
+  const line = user.cart.find((item) => item.productId === productId && item.size === size);
+  if (!line) return res.status(404).json({ error: "This item is not in your cart." });
+
+  const product = await Product.findOne({ productId }).lean();
+  const stock = product && product.stockBySize && product.stockBySize[size];
+  if (Number.isInteger(stock) && stock < quantity) {
+    return res.status(400).json({ error: "There is not enough stock for that size." });
+  }
+
+  line.qty = quantity;
+  await user.save();
+  return res.json({ message: "Cart updated.", ...(await buildCart(user)) });
+});
+
+// DELETE /api/cart/:productId?size=M - remove one line.
+app.delete("/api/cart/:productId", requireWishlistUser, async (req, res) => {
+  const productId = req.params.productId;
+  const size = typeof req.query.size === "string" ? req.query.size.trim() : "";
+  if (!size) return res.status(400).json({ error: "Size is required (use ?size=M)." });
+
+  const user = await User.findById(req.user._id);
+  const exists = user.cart.some((item) => item.productId === productId && item.size === size);
+  if (!exists) return res.status(404).json({ error: "This item is not in your cart." });
+
+  user.cart = user.cart.filter((item) => !(item.productId === productId && item.size === size));
+  await user.save();
+  return res.json({ message: "Item removed from cart.", ...(await buildCart(user)) });
+});
+
+// DELETE /api/cart - empty the whole cart.
+app.delete("/api/cart", requireWishlistUser, async (req, res) => {
+  const user = await User.findById(req.user._id);
+  user.cart = [];
+  await user.save();
+  return res.json({ message: "Cart cleared.", ...(await buildCart(user)) });
+});
 
 
 
