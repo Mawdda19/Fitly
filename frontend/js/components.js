@@ -104,6 +104,30 @@
     if (h) h.innerHTML = headerHTML();
     if (f) f.innerHTML = footerHTML();
 
+    // Cart count in the header comes from the backend cart.
+    function updateCartBadge() {
+      const link = document.querySelector('.site-nav a[href$="cart.html"]');
+      if (!link) return;
+      const count = cartCount();
+      let badge = link.querySelector('.badge');
+      if (count > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'badge';
+          link.appendChild(document.createTextNode(' '));
+          link.appendChild(badge);
+        }
+        badge.textContent = count;
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+    window.addEventListener('fitly:cart', updateCartBadge);
+    // The Cart page loads the cart itself.
+    if (active !== 'cart' && getActiveUser() && typeof Store.loadCart === 'function') {
+      Store.loadCart().catch(function () {});
+    }
+
     const header = h && h.querySelector('.site-header');
     const menuToggle = header && header.querySelector('.nav-toggle');
     const navigation = header && header.querySelector('.site-navigation');

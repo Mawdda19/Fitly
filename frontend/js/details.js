@@ -436,21 +436,7 @@
       this.disabled = true;
 
       try {
-        await request(
-          apiBase + '/api/users/' +
-          encodeURIComponent(userId) + '/cart',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              productId: product.id,
-              size: size,
-              qty: 1
-            })
-          }
-        );
+        await Store.addToCartAPI(product.id, size, 1);
 
         setMessage('Added to your cart.');
       } catch (error) {

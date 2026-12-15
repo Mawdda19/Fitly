@@ -1,4 +1,3 @@
-
 // Wishlist Page
 (async function () {
   console.log('Wishlist JS is running');
@@ -107,21 +106,7 @@
 
   // Add a product to the user's cart through the Backend API
   async function addProductToCart(productId, size) {
-    await request(
-      apiBase + '/api/users/' +
-      encodeURIComponent(userId) + '/cart',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          productId: productId,
-          size: size,
-          qty: 1
-        })
-      }
-    );
+    await Store.addToCartAPI(productId, size, 1);
   }
 
   // Remove a product from Backend wishlist

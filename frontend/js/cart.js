@@ -3,16 +3,33 @@
   const guestState = document.getElementById('stateGuest');
   const emptyState = document.getElementById('stateEmpty');
   const cartSteps = document.getElementById('cartSteps');
-  const restoreOrder = window.location.hash === '#confirmation' && Store.getCart().length === 0
-    ? Store.getOrders().slice(-1)[0] || null
-    : null;
-
   const hasUser = Store.isLoggedIn();
   if (!hasUser) {
     guestState.hidden = false;
     cartSteps.hidden = true;
     return;
   }
+
+  // The cart lives in the backend: load it first (GET /api/cart).
+  cartLoading.innerHTML = window.FitlyLoadingContent();
+  cartLoading.hidden = false;
+  try {
+    await Store.loadCart();
+  } catch (error) {
+    cartLoading.hidden = true;
+    console.error('Could not load the cart:', error);
+    emptyState.querySelector('h2').textContent = 'Your cart could not be loaded';
+    emptyState.querySelector('p').textContent = error.message || 'Please make sure the server is running, then refresh this page.';
+    emptyState.hidden = false;
+    cartSteps.hidden = true;
+    return;
+  }
+  cartLoading.hidden = true;
+
+  const restoreOrder = window.location.hash === '#confirmation' && Store.getCart().length === 0
+    ? Store.getOrders().slice(-1)[0] || null
+    : null;
+
   if (Store.getCart().length === 0 && !restoreOrder) {
     emptyState.hidden = false;
     return;
@@ -88,11 +105,22 @@
     return lines;
   }
 
-  function saveLines(lines) {
-    Store.saveCart(lines.map(function (l) {
-      return { productId: l.product.id, size: l.size, qty: l.qty };
-    }));
+  // Run one cart change against the backend, then redraw from the updated cart.
+  let busy = false;
+  async function runCartAction(action) {
+    if (busy) return;
+    busy = true;
+    el.list.classList.add('is-busy');
+    try {
+      await action();
+    } catch (error) {
+      showMessage(error.message || 'We could not update your cart.');
+    } finally {
+      busy = false;
+      el.list.classList.remove('is-busy');
+    }
     updateHeaderBadge();
+    render();
   }
 
   function updateHeaderBadge() {
@@ -182,8 +210,6 @@
     el.steps.hidden = false;
 
     const lines = getLines();
-    // Clean up cart if some products vanished from the catalog
-    if (lines.length !== Store.getCart().length) saveLines(lines);
 
     if (!lines.length) {
       el.empty.hidden = false;
@@ -243,21 +269,24 @@
     if (!line) return;
 
     const action = btn.getAttribute('data-action');
-    if (action === 'inc' && line.qty < MAX_QTY) line.qty += 1;
-    if (action === 'dec' && line.qty > 1) line.qty -= 1;
-    if (action === 'remove') {
-      lines.splice(index, 1);
-      showMessage(line.product.name + ' was removed from your cart.');
+    if (action === 'inc' && line.qty < MAX_QTY) {
+      runCartAction(function () { return Store.updateCartItemAPI(line.product.id, line.size, line.qty + 1); });
+    } else if (action === 'dec' && line.qty > 1) {
+      runCartAction(function () { return Store.updateCartItemAPI(line.product.id, line.size, line.qty - 1); });
+    } else if (action === 'remove') {
+      runCartAction(async function () {
+        await Store.removeCartItemAPI(line.product.id, line.size);
+        showMessage(line.product.name + ' was removed from your cart.');
+      });
     }
-    saveLines(lines);
-    render();
   });
 
   $('clearCart').addEventListener('click', function () {
     if (!window.confirm('Remove all items from your cart?')) return;
-    saveLines([]);
-    promo = null;
-    render();
+    runCartAction(async function () {
+      await Store.clearCartAPI();
+      promo = null;
+    });
   });
 
   // ----- promo code -----
@@ -409,7 +438,11 @@
 
       const order = result;
       Store.addOrder(order);
-      Store.saveCart([]);
+      try {
+        await Store.clearCartAPI();
+      } catch (clearError) {
+        console.error('The order was placed but the cart could not be cleared:', clearError);
+      }
       promo = null;
       updateHeaderBadge();
       showConfirmation(order);

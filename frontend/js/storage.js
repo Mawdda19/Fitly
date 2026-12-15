@@ -1,4 +1,3 @@
-
 // The ONLY file that touches localStorage. Every page uses these functions.
 // When the backend comes in Phase 2, we replace the insides with API calls and the pages stay the same.
 const Store = (function () {
@@ -7,9 +6,49 @@ const Store = (function () {
     session: 'fitly_session',
     wishlist: 'fitly_wishlist',
     wishlistSizes: 'fitly_wishlist_sizes',
-    cart: 'fitly_cart',
     orders: 'fitly_orders'
   };
+
+  // ----- cart (lives in the backend; this is only an in-memory copy of it) -----
+  // Items look like { productId, size, qty }. Always call Store.loadCart() first,
+  // then Store.getCart() returns the loaded copy.
+  let cartCache = [];
+
+  function cartApiBase() {
+    return window.FITLY_API_BASE || "http://localhost:5000";
+  }
+
+  function setCartFromResponse(data) {
+    cartCache = (data.items || []).map(function (line) {
+      return { productId: line.productId, size: line.size, qty: line.quantity };
+    });
+    window.dispatchEvent(new CustomEvent('fitly:cart'));
+    return cartCache;
+  }
+
+  async function cartRequest(method, path, body) {
+    let response;
+    try {
+      response = await fetch(cartApiBase() + path, {
+        method: method,
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": read(KEYS.session, null)
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) {
+      throw new Error("Could not reach the server. Please try again.");
+    }
+
+    const data = await response.json().catch(function () { return {}; });
+
+    if (!response.ok) {
+      throw new Error(data.error || "Cart request failed.");
+    }
+
+    return data;
+  }
 
   function read(key, fallback) {
     try {
@@ -218,22 +257,56 @@ const Store = (function () {
       return data;
     },
 
-    // ----- cart -----
+    // ----- cart API -----
+    // The copy loaded by loadCart() / the last cart action (no network call).
     getCart() {
-      const id = this.getSessionId();
-      if (id === null) return [];
-
-      return (read(KEYS.cart, {})[id]) || [];
+      return cartCache;
     },
 
-    saveCart(items) {
-      const id = this.getSessionId();
-      if (id === null) return;
+    // GET /api/cart
+    async loadCart() {
+      if (this.getSessionId() === null) {
+        cartCache = [];
+        return cartCache;
+      }
+      return setCartFromResponse(await cartRequest("GET", "/api/cart"));
+    },
 
-      const all = read(KEYS.cart, {});
-      all[id] = items;
+    // POST /api/cart  (same product + size: the quantity is added)
+    async addToCartAPI(productId, size, quantity = 1) {
+      return setCartFromResponse(
+        await cartRequest("POST", "/api/cart", {
+          productId: productId,
+          size: size,
+          quantity: quantity
+        })
+      );
+    },
 
-      write(KEYS.cart, all);
+    // PUT /api/cart/:productId  (sets the quantity of one line)
+    async updateCartItemAPI(productId, size, quantity) {
+      return setCartFromResponse(
+        await cartRequest("PUT", "/api/cart/" + encodeURIComponent(productId), {
+          size: size,
+          quantity: quantity
+        })
+      );
+    },
+
+    // DELETE /api/cart/:productId?size=M
+    async removeCartItemAPI(productId, size) {
+      return setCartFromResponse(
+        await cartRequest(
+          "DELETE",
+          "/api/cart/" + encodeURIComponent(productId) +
+            "?size=" + encodeURIComponent(size)
+        )
+      );
+    },
+
+    // DELETE /api/cart
+    async clearCartAPI() {
+      return setCartFromResponse(await cartRequest("DELETE", "/api/cart"));
     },
 
     // ----- orders -----
