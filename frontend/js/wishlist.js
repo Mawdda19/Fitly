@@ -3,6 +3,8 @@
 (async function () {
   console.log('Wishlist JS is running');
 
+  const apiBase = window.FITLY_API_BASE || 'http://localhost:5000';
+
   // Get wishlist elements
   const wishlistGrid = document.getElementById('wishlistGrid');
   const wishlistEmpty = document.getElementById('wishlistEmpty');
@@ -11,14 +13,17 @@
   const moveAllButton = document.getElementById('moveAllToCart');
   const statusMessage = document.getElementById('wishlistMessage');
 
-  // Wishlist data from the Backend
+  const userId = Store.getSessionId();
   let wishlistItems = [];
   let products = [];
 
-  // Show action message
-  function showMessage(message) {
-    statusMessage.textContent = message;
-    statusMessage.hidden = false;
+  // Check whether the user is logged in
+  if (!userId || !Store.isLoggedIn()) {
+    wishlistCount.textContent = '(0)';
+    wishlistEmpty.hidden = false;
+    wishlistGrid.hidden = true;
+    moveAllButton.disabled = true;
+    return;
   }
 
   // Show loading indicator
@@ -30,31 +35,28 @@
     window.FitlyLoadingContent() +
     '</div>';
 
-  // Load wishlist from Backend
+  // Show action message
+  function showMessage(message) {
+    statusMessage.textContent = message;
+    statusMessage.hidden = false;
+  }
+
+  // Load wishlist and products from the Backend
   try {
-    const wishlistData = await Store.getWishlistFromAPI();
+    const results = await Promise.all([
+      Store.getWishlistFromAPI(),
+      window.loadFitlyCatalog()
+    ]);
 
-    wishlistItems = wishlistData.products || [];
-
-    // If wishlist is empty, show empty state
-    if (wishlistItems.length === 0) {
-      wishlistCount.textContent = '(0)';
-      wishlistEmpty.hidden = false;
-      wishlistGrid.hidden = true;
-      wishlistGrid.removeAttribute('aria-busy');
-      moveAllButton.disabled = true;
-      return;
-    }
-
-    // Get products from the shared catalog
-    products = await window.loadFitlyCatalog();
+    wishlistItems = results[0].products || [];
+    products = results[1];
 
   } catch (error) {
     console.error('Could not load wishlist:', error);
 
     wishlistGrid.removeAttribute('aria-busy');
     wishlistGrid.textContent =
-      'Wishlist could not be loaded. Please check the API and try again.';
+      error.message || 'Wishlist could not be loaded. Please try again.';
 
     return;
   }
@@ -84,26 +86,42 @@
     return item ? item.size : null;
   }
 
-  // Add a product to cart
-  function addProductToCart(productId, size) {
-    const cart = Store.getCart();
+  // Send a request to the Backend API
+  async function request(url, options) {
+    options = options || {};
 
-    const existingItem = cart.find(function (item) {
-      return item.productId === productId &&
-             item.size === size;
+    const response = await fetch(url, options);
+
+    const body = await response.json().catch(function () {
+      return {};
     });
 
-    if (existingItem) {
-      existingItem.qty = (existingItem.qty || 1) + 1;
-    } else {
-      cart.push({
-        productId: productId,
-        size: size,
-        qty: 1
-      });
+    if (!response.ok) {
+      throw new Error(
+        body.error || 'The request could not be completed.'
+      );
     }
 
-    Store.saveCart(cart);
+    return body;
+  }
+
+  // Add a product to the user's cart through the Backend API
+  async function addProductToCart(productId, size) {
+    await request(
+      apiBase + '/api/users/' +
+      encodeURIComponent(userId) + '/cart',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          productId: productId,
+          size: size,
+          qty: 1
+        })
+      }
+    );
   }
 
   // Remove a product from Backend wishlist
@@ -179,6 +197,12 @@
         window.FitlyInventory.getStock(product, selectedSize) !== 0
       );
 
+      const detailsUrl =
+        '../pages/details.html?id=' +
+        encodeURIComponent(product.id) +
+        '&from=wishlist&theme=' +
+        encodeURIComponent(document.documentElement.dataset.theme || 'light');
+
       return `
         <article class="wishlist-card" data-product-id="${product.id}">
           <!-- Remove Heart -->
@@ -193,15 +217,25 @@
           </button>
 
           <!-- Product Image -->
-          <img
-            src="${product.image}"
-            alt="${product.imageAlt || product.name}"
-            class="wishlist-image"
+          <a
+            class="wishlist-details-link"
+            href="${detailsUrl}"
+            aria-label="View details for ${product.name}"
           >
+            <img
+              src="${product.image}"
+              alt="${product.imageAlt || product.name}"
+              class="wishlist-image"
+            >
+          </a>
 
           <!-- Product Information -->
           <div class="wishlist-card-info">
-            <h3>${product.name}</h3>
+            <h3>
+              <a class="wishlist-details-link" href="${detailsUrl}">
+                ${product.name}
+              </a>
+            </h3>
 
             <p class="wishlist-price">
               EGP ${Number(product.price).toLocaleString('en-EG')}
@@ -379,6 +413,11 @@
         return item.id === productId;
       });
 
+      if (!product) {
+        showMessage('Product not found.');
+        return;
+      }
+
       if (window.FitlyInventory.getStock(product, size) === 0) {
         showMessage('That size is out of stock.');
         return;
@@ -387,7 +426,7 @@
       button.disabled = true;
 
       try {
-        addProductToCart(productId, size);
+        await addProductToCart(productId, size);
         await removeProduct(productId);
 
         showMessage('Product moved to your cart successfully.');
@@ -448,7 +487,7 @@
       }
 
       try {
-        addProductToCart(product.id, size);
+        await addProductToCart(product.id, size);
         await removeProduct(product.id);
         movedCount++;
 
@@ -586,7 +625,7 @@
     }
   });
 
-  // Automatically select One size products if needed
+  // Automatically save One size products if needed
   for (const item of wishlistItems) {
     const product = products.find(function (product) {
       return product.id === item.productId;
@@ -601,6 +640,7 @@
       try {
         await Store.updateWishlistSizeAPI(item.productId, 'One size');
         item.size = 'One size';
+
       } catch (error) {
         console.error('Could not save One size:', error);
       }

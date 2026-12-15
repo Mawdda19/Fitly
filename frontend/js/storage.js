@@ -1,6 +1,6 @@
 
- // The ONLY file that touches localStorage. Every page uses these functions.
- // When the backend comes in Phase 2, we replace the insides with API calls and the pages stay the same.
+// The ONLY file that touches localStorage. Every page uses these functions.
+// When the backend comes in Phase 2, we replace the insides with API calls and the pages stay the same.
 const Store = (function () {
   const KEYS = {
     users: 'fitly_users',
@@ -130,14 +130,21 @@ const Store = (function () {
     // ----- wishlist API -----
     async getWishlistFromAPI() {
       const response = await fetch(
-        (window.FITLY_API_BASE || "http://localhost:5000") + "/api/wishlist"
+        (window.FITLY_API_BASE || "http://localhost:5000") + "/api/wishlist",
+        {
+          headers: {
+            "x-user-id": this.getSessionId()
+          }
+        }
       );
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error("Could not load wishlist.");
+        throw new Error(data.error || "Could not load wishlist.");
       }
 
-      return await response.json();
+      return data;
     },
 
     async addToWishlistAPI(productId, size = null) {
@@ -146,7 +153,8 @@ const Store = (function () {
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "x-user-id": this.getSessionId()
           },
           body: JSON.stringify({
             productId: productId,
@@ -171,7 +179,8 @@ const Store = (function () {
         {
           method: "PUT",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "x-user-id": this.getSessionId()
           },
           body: JSON.stringify({
             size: size
@@ -193,7 +202,10 @@ const Store = (function () {
         (window.FITLY_API_BASE || "http://localhost:5000") +
           "/api/wishlist/" + encodeURIComponent(productId),
         {
-          method: "DELETE"
+          method: "DELETE",
+          headers: {
+            "x-user-id": this.getSessionId()
+          }
         }
       );
 

@@ -1,54 +1,27 @@
-/* ============================================================
-   auth.js — Sign Up (account + Fit Profile) and Sign In
-   Uses the shared Store from storage.js (keys fitly_users / fitly_session),
-   so the header, cart and every other page see the same logged-in user.
-
-   User shape (matches storage.js):
-     { id, name, email, password, interests: [..],
-       sizes: { height, bust, waist, hips, preferredFit } }
-
-   NOTE: password is stored as plain text ONLY because this is a
-   front-end-only project with no server. Never do this in production.
-
-   Pages: signup.html -> fit-profile.html -> ../index.html
-   Theme toggle is handled by theme.js (not here).
-
-   Helpers other pages can reuse:  window.FitAuth
-     FitAuth.getUser()      -> current user or null
-     FitAuth.isLoggedIn()   -> boolean
-     FitAuth.logout()       -> ends the session (keeps the data)
-     FitAuth.recommendSize(sizes) -> "XS".."XXL" or null
-   ============================================================ */
 (function () {
   'use strict';
+
+  var API_BASE = 'http://localhost:5000/api/users';
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   var HOME = '../index.html';
 
-  /* ---------- storage (through Store only) ---------- */
+  /* ---------- sync session with Store so other pages keep working ---------- */
+  function syncSessionUser(user) {
+    if (!user) return;
+    user.id = user._id || user.id;
+    var users = Store.getUsers().filter(function (u) { return u.id !== user.id; });
+    users.push(user);
+    Store.saveUsers(users);
+    Store.setSessionId(user.id);
+  }
+
   function getUser() { return Store.getCurrentUser(); }
   function isLoggedIn() { return Store.isLoggedIn() && !!Store.getCurrentUser(); }
   function logout() { Store.logout(); }
 
-  // Store.write() swallows storage errors, so read the data back to confirm it was saved.
-  function addUser(user) {
-    var users = Store.getUsers();
-    users.push(user);
-    Store.saveUsers(users);
-    return Store.getUsers().some(function (u) { return u.id === user.id; });
-  }
-  function updateUser(user) {
-    var users = Store.getUsers();
-    for (var i = 0; i < users.length; i++) {
-      if (users[i].id === user.id) { users[i] = user; break; }
-    }
-    if (i === users.length) return false;
-    Store.saveUsers(users);
-    var saved = Store.getUsers().filter(function (u) { return u.id === user.id; })[0];
-    return !!saved && JSON.stringify(saved) === JSON.stringify(user);
-  }
   function hasSizes(u) { return !!(u && u.sizes && u.sizes.bust); }
 
   /* ---------- size recommendation ---------- */
@@ -97,9 +70,8 @@
       var fe = $('#formError'); if (fe) fe.textContent = '';
     });
   }
-  // Email: name@domain.tld  (letters/numbers/._%+- before @, a real domain with a dot, letters-only ending)
+
   var EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
-  // Name: letters only (English or Arabic), spaces, hyphen, apostrophe or dot. No digits.
   var NAME_RE = /^[\p{L}][\p{L}\s'.-]*$/u;
 
   function checkName(v) {
@@ -146,25 +118,20 @@
   }
 
   /* ============================================================
-     SIGN UP  (account only, then redirects to fit-profile.html)
+     SIGN UP  -> POST /api/users/register
      ============================================================ */
   var signup = $('#signupForm');
   if (signup) {
     clearOnInput(signup);
 
     function validateAccount() {
-      var email = signup.email.value.trim().toLowerCase();
-      var emailMsg = checkEmail(signup.email.value);
-      if (!emailMsg && Store.getUsers().some(function (u) { return String(u.email).toLowerCase() === email; })) {
-        emailMsg = 'This email already has an account. Sign in instead.';
-      }
       var confirmMsg = signup.confirm.value === ''
         ? 'Confirm your password.'
         : (signup.confirm.value !== signup.password.value ? 'The passwords do not match.' : '');
       var ids = ['name', 'email', 'password', 'confirm'];
       var results = [
         setError('name', checkName(signup.name.value)),
-        setError('email', emailMsg),
+        setError('email', checkEmail(signup.email.value)),
         setError('password', checkPassword(signup.password.value)),
         setError('confirm', confirmMsg)
       ];
@@ -173,55 +140,87 @@
       return !firstBad;
     }
 
-    signup.addEventListener('submit', function (e) {
+    signup.addEventListener('submit', async function (e) {
       e.preventDefault();
       if (!validateAccount()) return;
-      var user = {
-        id: Date.now(),
+
+      var payload = {
         name: signup.name.value.trim(),
         email: signup.email.value.trim().toLowerCase(),
-        password: signup.password.value,
-        sizes: {},                // filled in on fit-profile.html
-        interests: []
+        password: signup.password.value
       };
-      if (!addUser(user)) {
-        $('#formError').textContent = 'We could not save your account. Check that your browser allows site storage, then try again.';
-        return;
+
+      try {
+        var res = await fetch(API_BASE + '/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var data = await res.json();
+
+        if (!res.ok) {
+          var errMsg = data.error || data.message || 'Could not create account.';
+          if (errMsg.toLowerCase().includes('email')) {
+            setError('email', errMsg);
+            signup.email.focus();
+          } else {
+            $('#formError').textContent = errMsg;
+          }
+          return;
+        }
+
+        syncSessionUser(data);
+        window.location.href = 'fit-profile.html';
+      } catch (err) {
+        $('#formError').textContent = 'Cannot connect to server. Make sure the backend is running.';
       }
-      Store.setSessionId(user.id);
-      window.location.href = 'fit-profile.html';
     });
   }
 
   /* ============================================================
-     FIT PROFILE  (fit-profile.html)
-     Also works as the "My Measurements" editor: link to it with
-       fit-profile.html?next=profile.html
-     and it will return there after saving.
+     FIT PROFILE  -> GET /api/users/:id  &  PUT /api/users/:id
      ============================================================ */
   var fit = $('#fitForm');
   if (fit) {
-    var current = getUser();
-    if (!current) {
+    var sessionId = Store.getSessionId();
+    if (!sessionId) {
       window.location.replace('signin.html');
       return;
     }
     clearOnInput(fit);
 
-    // prefill when the user already saved a profile (edit mode)
-    if (hasSizes(current)) {
-      var pm = current.sizes;
+    function prefillForm(user) {
+      if (!hasSizes(user)) return;
+      var pm = user.sizes;
       ['height', 'bust', 'waist', 'hips'].forEach(function (k) { if (pm[k]) fit[k].value = pm[k]; });
       var radio = fit.querySelector('input[name="fit"][value="' + pm.preferredFit + '"]');
       if (radio) radio.checked = true;
-      (current.interests || []).forEach(function (v) {
+      (user.interests || []).forEach(function (v) {
         var c = fit.querySelector('input[name="interests"][value="' + v + '"]');
         if (c) c.checked = true;
       });
       var h1 = $('h1', fit); if (h1) h1.textContent = 'My Measurements';
       var steps = $('#stepsBar'); if (steps) steps.hidden = true;
       var saveBtn = $('.btn.primary', fit); if (saveBtn) saveBtn.textContent = 'Save changes';
+      updateEstimate();
     }
+
+    (async function loadProfile() {
+      try {
+        var res = await fetch(API_BASE + '/' + sessionId);
+        if (res.ok) {
+          var freshUser = await res.json();
+          syncSessionUser(freshUser);
+          prefillForm(freshUser);
+        } else {
+          var cached = getUser();
+          if (cached) prefillForm(cached);
+        }
+      } catch (err) {
+        var cached = getUser();
+        if (cached) prefillForm(cached);
+      }
+    })();
 
     function readMeasurements() {
       var f = fit.querySelector('input[name="fit"]:checked');
@@ -233,6 +232,7 @@
         preferredFit: f ? f.value : ''
       };
     }
+
     function updateEstimate() {
       var m = readMeasurements();
       var valid = ['bust', 'waist', 'hips'].every(function (k) { return !checkMeasure(k, isNaN(m[k]) ? '' : m[k]); });
@@ -247,7 +247,6 @@
     fit.addEventListener('change', updateEstimate);
     updateEstimate();
 
-    // highlight the matching tip when a measurement field is focused
     fit.addEventListener('focusin', function (e) {
       var items = $$('.tips li');
       var key = e.target.id;
@@ -270,29 +269,52 @@
       return ok && fitOk && intOk;
     }
 
-    fit.addEventListener('submit', function (e) {
+    fit.addEventListener('submit', async function (e) {
       e.preventDefault();
       if (!validateFit()) return;
+
       var m = readMeasurements();
-      current.sizes = { height: m.height, bust: m.bust, waist: m.waist, hips: m.hips, preferredFit: m.preferredFit };
-      current.interests = $$('input[name="interests"]:checked', fit).map(function (c) { return c.value; });
-      if (!updateUser(current)) {
-        $('#formError').textContent = 'We could not save your fit profile. Check that your browser allows site storage, then try again.';
-        return;
+      var payload = {
+        sizes: {
+          height: m.height,
+          bust: m.bust,
+          waist: m.waist,
+          hips: m.hips,
+          preferredFit: m.preferredFit
+        },
+        interests: $$('input[name="interests"]:checked', fit).map(function (c) { return c.value; })
+      };
+
+      try {
+        var res = await fetch(API_BASE + '/' + sessionId, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var updatedUser = await res.json();
+
+        if (!res.ok) {
+          $('#formError').textContent = updatedUser.error || updatedUser.message || 'Could not save your fit profile.';
+          return;
+        }
+
+        syncSessionUser(updatedUser);
+        var next = new URLSearchParams(window.location.search).get('next');
+        window.location.href = (next && /^[\w-]+\.html$/.test(next)) ? next : HOME;
+      } catch (err) {
+        $('#formError').textContent = 'Cannot connect to server. Make sure the backend is running.';
       }
-      var next = new URLSearchParams(window.location.search).get('next');
-      window.location.href = (next && /^[\w-]+\.html$/.test(next)) ? next : HOME;
     });
   }
 
   /* ============================================================
-     SIGN IN
+     SIGN IN  -> POST /api/users/login
      ============================================================ */
   var signin = $('#signinForm');
   if (signin) {
     clearOnInput(signin);
 
-    signin.addEventListener('submit', function (e) {
+    signin.addEventListener('submit', async function (e) {
       e.preventDefault();
       var emailMsg = checkEmail(signin.email.value);
       var passMsg = signin.password.value ? '' : 'Enter your password.';
@@ -301,20 +323,40 @@
       if (!okEmail) { signin.email.focus(); return; }
       if (!okPass) { signin.password.focus(); return; }
 
-      var email = signin.email.value.trim().toLowerCase();
-      var user = Store.getUsers().filter(function (u) { return String(u.email).toLowerCase() === email; })[0];
-      var err = $('#formError');
-      if (!user) {
-        err.textContent = 'No account uses this email. Check the spelling or create an account.';
-        return;
+      var payload = {
+        email: signin.email.value.trim().toLowerCase(),
+        password: signin.password.value
+      };
+
+      try {
+        var res = await fetch(API_BASE + '/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var data = await res.json();
+
+        if (!res.ok) {
+          $('#formError').textContent = data.error || data.message || 'Sign in failed.';
+          if (res.status === 400) signin.password.focus();
+          return;
+        }
+
+        syncSessionUser(data);
+        var next = new URLSearchParams(window.location.search).get('next');
+        if (next) {
+          try {
+            var target = new URL(next, window.location.href);
+            if (target.origin === window.location.origin && /^\/[\w/-]+\.html$/.test(target.pathname) && !target.pathname.includes('..')) {
+              window.location.href = target.pathname + target.search + target.hash;
+              return;
+            }
+          } catch (error) {}
+        }
+        window.location.href = hasSizes(data) ? HOME : 'fit-profile.html';
+      } catch (err) {
+        $('#formError').textContent = 'Cannot connect to server. Make sure the backend is running.';
       }
-      if (user.password !== signin.password.value) {
-        err.textContent = 'That password is not correct. Try again.';
-        signin.password.focus();
-        return;
-      }
-      Store.setSessionId(user.id);
-      window.location.href = hasSizes(user) ? HOME : 'fit-profile.html';
     });
   }
 })();

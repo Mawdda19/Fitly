@@ -1,403 +1,497 @@
+(function () {
+  'use strict';
 
-// Product details dialog behavior. It shares Explore's document and theme state.
-(async function () {
-  let wishlistData = { products: [] };
+  const apiBase = window.FITLY_API_BASE || 'http://localhost:5000';
+  const params = new URLSearchParams(window.location.search);
+  const productId = params.get('id');
 
-  try {
-    await window.loadFitlyCatalog();
+  let userId = typeof Store !== 'undefined'
+    ? Store.getSessionId()
+    : null;
 
-    if (Store.isLoggedIn()) {
-      wishlistData = await Store.getWishlistFromAPI();
-    }
-  } catch (error) {
-    console.error('Product details are unavailable because the API could not be reached:', error);
-    return;
-  }
+  const state = document.getElementById('detailsState');
+  const productView = document.getElementById('detailsProduct');
+  const sizeField = document.getElementById('detailSizeField');
+  const sizeOptions = document.getElementById('detailSizes');
+  const feedback = document.getElementById('detailsFeedback');
+  const themeButton = document.getElementById('themeToggle');
 
-  const grid = document.getElementById('productGrid');
-  const dialog = document.getElementById('productDialog');
-  const get = function (id) {
-    return document.getElementById(id);
-  };
+  let product = null;
+  let saved = false;
+  let savedSize = null;
+  let selectedSize = '';
 
-  if (!grid || !dialog) return;
+  document.getElementById('detailsSignIn').hidden = Boolean(userId);
+  document.getElementById('detailsProfile').hidden = !userId;
 
-  const palettes = {
-    Dresses: [
-      [{ name: 'Rose', value: '#bd818c' }, { name: 'Ivory', value: '#e9dfcf' }, { name: 'Black', value: '#292526' }],
-      [{ name: 'Navy', value: '#293b55' }, { name: 'Sky blue', value: '#9db6c9' }]
-    ],
-    Streetwear: [
-      [{ name: 'Black', value: '#292526' }, { name: 'Cocoa', value: '#725343' }],
-      [{ name: 'Navy', value: '#293b55' }, { name: 'Stone', value: '#b5a99a' }]
-    ],
-    'Modest wear': [
-      [{ name: 'Camel', value: '#b58a60' }, { name: 'Black', value: '#292526' }, { name: 'Olive', value: '#65704d' }],
-      [{ name: 'Camel', value: '#b58a60' }, { name: 'Cream', value: '#e9dfcf' }]
-    ],
-    'Bride maids': [
-      [{ name: 'Merlot', value: '#702a3c' }, { name: 'Sage', value: '#8b9b82' }, { name: 'Champagne', value: '#d8c6a4' }],
-      [{ name: 'Sage', value: '#8b9b82' }, { name: 'Blush', value: '#d6a4ad' }, { name: 'Slate', value: '#74869c' }]
-    ],
-    Bags: [
-      [{ name: 'Espresso', value: '#49352f' }, { name: 'Black', value: '#292526' }, { name: 'Ivory', value: '#e9dfcf' }],
-      [{ name: 'Burgundy', value: '#702a3c' }, { name: 'Black', value: '#292526' }],
-      [{ name: 'Moss', value: '#65704d' }, { name: 'Cocoa', value: '#725343' }]
-    ],
-    Wedding: [[{ name: 'Ivory', value: '#eee7d9' }]]
-  };
+  function syncThemeLinks() {
+    document.querySelectorAll(
+      '.site-header a[href$=".html"], .details-footer a[href$=".html"]'
+    ).forEach(function (link) {
+      const target = new URL(link.href, window.location.href);
 
-  let selectedProduct = null;
-  let pageScrollBeforeOpen = 0;
-
-  function getWishlistItem(productId) {
-    return wishlistData.products.find(function (item) {
-      return item.productId === productId;
-    });
-  }
-
-  function colorsFor(product) {
-    if (product.category === 'Flowers' || product.category === 'Accessories') return [];
-
-    const choices = palettes[product.category] || [];
-    return choices.length ? choices[product.id.length % choices.length] : [];
-  }
-
-  function updateWishlistButtons(productId, saved) {
-    const wishlistButton = get('dialogWishlist');
-
-    if (selectedProduct && selectedProduct.id === productId) {
-      wishlistButton.classList.toggle('is-saved', saved);
-      wishlistButton.setAttribute('aria-pressed', String(saved));
-      wishlistButton.innerHTML =
-        (saved ? '♥' : '♡') +
-        ' <span>' +
-        (saved ? 'Saved to Wishlist' : 'Save to Wishlist') +
-        '</span>';
-    }
-
-    document.querySelectorAll('[data-wishlist]').forEach(function (heart) {
-      if (heart.dataset.wishlist !== productId) return;
-
-      heart.classList.toggle('is-saved', saved);
-      heart.textContent = saved ? '♥' : '♡';
-      heart.setAttribute('aria-pressed', String(saved));
-      heart.setAttribute(
-        'aria-label',
-        saved ? 'Remove from wishlist' : 'Add to wishlist'
+      target.searchParams.set(
+        'theme',
+        document.documentElement.dataset.theme || 'light'
       );
+
+      link.href = target.pathname + target.search;
     });
   }
 
-  function open(product) {
-    if (!product) return;
+  document.getElementById('detailsSignIn').href =
+    'signin.html?next=' + encodeURIComponent(
+      'details.html?id=' + (productId || '') +
+      '&from=' + (params.get('from') || 'explore') +
+      '&theme=' + (params.get('theme') || 'light')
+    );
 
-    selectedProduct = product;
+  themeButton.textContent =
+    document.documentElement.dataset.theme === 'dark' ? '☀' : '☾';
 
-    const colorChoices = colorsFor(product);
+  themeButton.addEventListener('click', function () {
+    const nextTheme =
+      document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
 
-    get('dialogImage').src = product.image;
-    get('dialogImage').alt = product.imageAlt;
-    get('dialogCategory').textContent = product.category;
-    get('dialogTitle').textContent = product.name;
-    get('dialogPrice').textContent = 'EGP ' + product.price.toLocaleString('en-EG');
-    get('dialogDescription').textContent = product.description;
-    get('dialogRating').textContent = product.rating.toFixed(1);
-    get('dialogReviews').textContent = '(' + (18 + product.id.length * 7) + ' reviews)';
+    document.documentElement.dataset.theme = nextTheme;
 
-    const recommended = window.FitlyRecommendedSize;
-    const inventory = window.FitlyInventory.getStatus(product, recommended);
+    themeButton.textContent = nextTheme === 'dark' ? '☀' : '☾';
 
-    get('dialogStock').textContent = inventory.status;
-    get('dialogStock').classList.toggle('is-out', inventory.out);
-    get('dialogStock').classList.toggle('is-low', inventory.lowStock);
+    params.set('theme', nextTheme);
 
-    get('dialogColorOption').hidden = !colorChoices.length;
-    get('dialogColorName').textContent = colorChoices[0] ? colorChoices[0].name : '';
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + '?' + params.toString()
+    );
 
-    get('dialogColors').innerHTML = colorChoices.map(function (color, index) {
-      return '<button type="button" class="color-swatch' +
-        (index === 0 ? ' is-selected' : '') +
-        '" data-color-name="' + color.name +
-        '" style="--swatch:' + color.value +
-        '" aria-label="' + color.name +
-        '" aria-pressed="' + (index === 0) + '"></button>';
-    }).join('');
+    syncThemeLinks();
+  });
 
-    const sizes = product.sizes.filter(function (size) {
-      return size !== 'One size';
+  syncThemeLinks();
+
+  function showField(id, value, formatter) {
+    const element = document.getElementById(id);
+
+    if (value === undefined || value === null || value === '') {
+      element.hidden = true;
+      return;
+    }
+
+    element.textContent = formatter
+      ? formatter(value)
+      : String(value);
+
+    element.hidden = false;
+  }
+
+  function setMessage(message, isError) {
+    feedback.textContent = message || '';
+    feedback.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function currentSize() {
+    const sizes = Array.isArray(product.sizes)
+      ? product.sizes
+      : [];
+
+    if (sizes.length === 1 && sizes[0] === 'One size') {
+      return 'One size';
+    }
+
+    return selectedSize || null;
+  }
+
+  function selectSize(size) {
+    selectedSize = size;
+
+    sizeOptions.querySelectorAll('[data-size]').forEach(function (button) {
+      const isSelected = button.dataset.size === size;
+
+      button.classList.toggle('is-selected', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
+    });
+  }
+
+  function renderProduct(item) {
+    product = item;
+
+    document.title = item.name + ' | Fitly';
+
+    document.getElementById('detailImage').src = item.image;
+    document.getElementById('detailImage').alt =
+      item.imageAlt || item.name;
+
+    document.querySelector('.details-photo').style.setProperty(
+      '--details-image',
+      'url("' + String(item.image).replace(/["\\]/g, '\\$&') + '")'
+    );
+
+    showField('detailCategory', item.category);
+    showField('detailName', item.name);
+
+    showField('detailRating', item.rating, function (rating) {
+      return '★ ' + Number(rating).toFixed(1);
     });
 
-    get('dialogSizeOption').hidden = !sizes.length;
+    showField('detailPrice', item.price, function (price) {
+      return 'EGP ' + Number(price).toLocaleString('en-EG');
+    });
 
-    get('dialogSize').innerHTML =
-      '<option value="">Select size</option>' +
-      sizes.map(function (size) {
-        const stock = window.FitlyInventory.getStock(product, size);
-        const out = stock === 0;
-        const stockLabel = out
+    showField('detailDescription', item.description);
+
+    showField('detailFit', item.fit, function (fit) {
+      return 'Fit: ' + fit;
+    });
+
+    const sizes = Array.isArray(item.sizes)
+      ? item.sizes
+      : [];
+
+    sizeField.hidden =
+      sizes.length === 0 ||
+      (sizes.length === 1 && sizes[0] === 'One size');
+
+    if (!sizeField.hidden) {
+      sizeOptions.innerHTML = sizes.map(function (size) {
+        const stock = item.stockBySize && item.stockBySize[size];
+
+        const unavailable =
+          Number.isInteger(stock) && stock === 0;
+
+        const lowStock =
+          Number.isInteger(stock) && stock > 0 && stock <= 3;
+
+        const label = unavailable
           ? ' — Out of stock'
-          : (stock !== null && stock <= 3 ? ' — Only ' + stock + ' left' : '');
+          : (lowStock ? ' — Only ' + stock + ' left' : '');
 
-        return '<option value="' + size + '"' +
-          (out ? ' disabled' : '') +
-          '>' + size + stockLabel + '</option>';
+        return (
+          '<button class="details-size-option' +
+          (unavailable ? ' is-unavailable' : '') +
+          '" type="button" data-size="' +
+          escapeAttribute(size) +
+          '" aria-pressed="false"' +
+          (unavailable ? ' disabled' : '') +
+          '>' +
+          escapeHTML(size) +
+          (label ? '<small>' + escapeHTML(label) + '</small>' : '') +
+          '</button>'
+        );
       }).join('');
 
-    // Read the saved size from the Backend wishlist.
-    const wishlistItem = getWishlistItem(product.id);
-    const savedSize = wishlistItem ? wishlistItem.size : null;
-
-    if (
-      savedSize &&
-      sizes.includes(savedSize) &&
-      window.FitlyInventory.getStock(product, savedSize) !== 0
-    ) {
-      get('dialogSize').value = savedSize;
+      selectedSize = '';
     }
 
-    const preferredAvailable =
-      recommended &&
-      window.FitlyInventory.getStock(product, recommended) !== 0;
+    const available = sizes.filter(function (size) {
+      const stock = item.stockBySize && item.stockBySize[size];
 
-    get('recommendedSize').textContent =
-      preferredAvailable ? '✦ Recommended for you: ' + recommended : '';
+      return !Number.isInteger(stock) || stock > 0;
+    });
 
-    get('sizeChart').hidden = true;
-    get('sizeChartTrigger').setAttribute('aria-expanded', 'false');
+    const stockCopy = document.getElementById('detailStock');
+    const badge = document.getElementById('detailStockBadge');
 
-    get('dialogAddCart').disabled =
-      window.FitlyInventory.getAvailableSizes(product).length === 0;
+    const noStock =
+      sizes.length > 0 && available.length === 0;
 
-    get('dialogFeedback').textContent = '';
+    const stockValues = available
+      .map(function (size) {
+        return item.stockBySize && item.stockBySize[size];
+      })
+      .filter(Number.isInteger);
 
-    const saved = Boolean(wishlistItem);
-    updateWishlistButtons(product.id, saved);
+    const minimum = stockValues.length
+      ? Math.min.apply(null, stockValues)
+      : null;
 
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    get('detailsThemeToggle').textContent = dark ? '☀' : '☾';
+    let stockText = noStock ? 'Currently out of stock' : '';
 
-    pageScrollBeforeOpen = window.scrollY;
+    if (!noStock && minimum !== null && minimum <= 3) {
+      stockText = 'Only ' + minimum + ' left in selected sizes';
+    }
 
-    dialog.classList.add('is-open');
-    dialog.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    stockCopy.textContent = stockText;
+    stockCopy.hidden = !stockText;
 
-    get('detailsClose').focus();
+    badge.textContent = noStock ? 'Sold out' : 'Available';
+    badge.hidden = sizes.length === 0;
+
+    badge.classList.toggle('is-sold-out', noStock);
+
+    document.getElementById('addToCart').disabled = noStock;
+
+    state.hidden = true;
+    productView.hidden = false;
   }
 
-  function close() {
-    dialog.classList.remove('is-open');
-    dialog.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, function (character) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[character];
+    });
+  }
 
-    if (selectedProduct) {
-      const trigger = document.querySelector(
-        '[data-open-product="' + selectedProduct.id + '"]'
+  function escapeAttribute(value) {
+    return escapeHTML(value);
+  }
+
+  async function request(url, options) {
+    options = options || {};
+
+    const response = await fetch(url, options);
+
+    const body = await response.json().catch(function () {
+      return {};
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        body.error || 'The request could not be completed.'
       );
+    }
 
-      if (trigger) {
-        try {
-          trigger.focus({ preventScroll: true });
-        } catch (error) {
-          trigger.focus();
-        }
+    return body;
+  }
+
+  // Load the current user's wishlist from Member 5's API.
+  async function loadWishlistState() {
+    if (!userId) return;
+
+    const data = await Store.getWishlistFromAPI();
+
+    const items = Array.isArray(data.products)
+      ? data.products
+      : [];
+
+    const savedEntry = items.find(function (item) {
+      return item.productId === product.id;
+    });
+
+    saved = Boolean(savedEntry);
+
+    savedSize = savedEntry
+      ? savedEntry.size
+      : null;
+
+    if (savedEntry && savedEntry.size) {
+      const sizeButton = Array.from(
+        sizeOptions.querySelectorAll('[data-size]')
+      ).find(function (button) {
+        return button.dataset.size === savedEntry.size;
+      });
+
+      if (sizeButton && !sizeButton.disabled) {
+        selectSize(savedEntry.size);
       }
     }
 
-    window.scrollTo(0, pageScrollBeforeOpen);
+    updateWishlistButton();
   }
 
-  grid.addEventListener('click', function (event) {
-    if (event.target.closest('[data-wishlist]')) return;
+  function updateWishlistButton() {
+    const button = document.getElementById('toggleWishlist');
 
-    const card = event.target.closest('.product-card');
-    if (!card) return;
+    button.setAttribute('aria-pressed', String(saved));
 
-    event.stopImmediatePropagation();
+    button.innerHTML =
+      (saved ? '♥' : '♡') +
+      ' <span>' +
+      (saved ? 'Saved to Wishlist' : 'Save to Wishlist') +
+      '</span>';
+  }
 
-    const trigger = card.querySelector('[data-open-product]');
+  document.getElementById('detailsBack').addEventListener(
+    'click',
+    function (event) {
+      const from = params.get('from');
 
-    const product = trigger && window.FitlyCatalog.find(function (item) {
-      return item.id === trigger.dataset.openProduct;
-    });
+      const destination =
+        from === 'wishlist' ? 'wishlist.html' : 'explore.html';
 
-    open(product);
-  }, true);
-
-  get('dialogColors').addEventListener('click', function (event) {
-    const chosen = event.target.closest('.color-swatch');
-    if (!chosen) return;
-
-    document.querySelectorAll('.color-swatch').forEach(function (swatch) {
-      const active = swatch === chosen;
-
-      swatch.classList.toggle('is-selected', active);
-      swatch.setAttribute('aria-pressed', String(active));
-    });
-
-    get('dialogColorName').textContent = chosen.dataset.colorName;
-  });
-
-  get('dialogSize').addEventListener('change', function () {
-    if (!selectedProduct) return;
-
-    const size = get('dialogSize').value;
-    const stock = window.FitlyInventory.getStock(selectedProduct, size);
-    const status = get('dialogStock');
-
-    if (!size) {
-      const inventory = window.FitlyInventory.getStatus(
-        selectedProduct,
-        window.FitlyRecommendedSize
-      );
-
-      status.textContent = inventory.status;
-      status.classList.toggle('is-out', inventory.out);
-      status.classList.toggle('is-low', inventory.lowStock);
-    } else if (stock === 0) {
-      status.textContent = 'Out of stock in size ' + size;
-      status.classList.add('is-out');
-      status.classList.remove('is-low');
-    } else if (stock !== null && stock <= 3) {
-      status.textContent = 'Only ' + stock + ' left in size ' + size;
-      status.classList.remove('is-out');
-      status.classList.add('is-low');
-    } else {
-      status.textContent = 'Available in size ' + size;
-      status.classList.remove('is-out', 'is-low');
+      this.href =
+        destination +
+        '?theme=' +
+        encodeURIComponent(
+          document.documentElement.dataset.theme || 'light'
+        );
     }
+  );
+
+  sizeOptions.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-size]');
+
+    if (!button || button.disabled) return;
+
+    selectSize(button.dataset.size);
+    setMessage('');
   });
 
-  get('sizeChartTrigger').addEventListener('click', function () {
-    const chart = get('sizeChart');
+  // Add, remove, or update a product in the separate Wishlist collection.
+  document.getElementById('toggleWishlist').addEventListener(
+    'click',
+    async function () {
+      if (!userId) {
+        window.location.href =
+          'signin.html?next=' +
+          encodeURIComponent(
+            'details.html?id=' + productId +
+            '&from=' + (params.get('from') || 'explore') +
+            '&theme=' + (params.get('theme') || 'light')
+          );
 
-    chart.hidden = !chart.hidden;
+        return;
+      }
 
-    get('sizeChartTrigger').setAttribute(
-      'aria-expanded',
-      String(!chart.hidden)
-    );
-  });
+      const size = currentSize();
 
-  // Add or remove the product using the Backend Wishlist API.
-  get('dialogWishlist').addEventListener('click', async function () {
-    if (!Store.isLoggedIn()) {
-      window.location.href = '../pages/signin.html';
+      const sizes = Array.isArray(product.sizes)
+        ? product.sizes
+        : [];
+
+      if (
+        sizes.length > 0 &&
+        !(sizes.length === 1 && sizes[0] === 'One size') &&
+        !size
+      ) {
+        setMessage('Choose a size before saving this product.', true);
+        return;
+      }
+
+      this.disabled = true;
+
+      try {
+        if (!saved) {
+          // Product is not saved: add it.
+          await Store.addToWishlistAPI(product.id, size);
+
+          saved = true;
+          savedSize = size;
+        } else if (size !== savedSize) {
+          // Product is saved but its selected size changed.
+          await Store.updateWishlistSizeAPI(product.id, size);
+
+          savedSize = size;
+        } else {
+          // Product is already saved with the same size: remove it.
+          await Store.removeFromWishlistAPI(product.id);
+
+          saved = false;
+          savedSize = null;
+        }
+
+        updateWishlistButton();
+
+        setMessage(
+          saved
+            ? 'Saved to your wishlist.'
+            : 'Removed from your wishlist.'
+        );
+      } catch (error) {
+        setMessage(error.message, true);
+      } finally {
+        this.disabled = false;
+      }
+    }
+  );
+
+  // Add the selected product to the user's cart.
+  document.getElementById('addToCart').addEventListener(
+    'click',
+    async function () {
+      if (!userId) {
+        window.location.href =
+          'signin.html?next=' +
+          encodeURIComponent(
+            'details.html?id=' + productId +
+            '&from=' + (params.get('from') || 'explore') +
+            '&theme=' + (params.get('theme') || 'light')
+          );
+
+        return;
+      }
+
+      const size = currentSize();
+
+      if (!size) {
+        setMessage(
+          'Choose a size before adding this product to your cart.',
+          true
+        );
+
+        const firstAvailable = sizeOptions.querySelector(
+          '[data-size]:not(:disabled)'
+        );
+
+        if (firstAvailable) firstAvailable.focus();
+
+        return;
+      }
+
+      this.disabled = true;
+
+      try {
+        await request(
+          apiBase + '/api/users/' +
+          encodeURIComponent(userId) + '/cart',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              productId: product.id,
+              size: size,
+              qty: 1
+            })
+          }
+        );
+
+        setMessage('Added to your cart.');
+      } catch (error) {
+        setMessage(error.message, true);
+      } finally {
+        this.disabled = false;
+      }
+    }
+  );
+
+  // Load the product details and then its wishlist state.
+  (async function init() {
+    if (!productId) {
+      state.textContent =
+        'Choose a product from Explore or Wishlist to see its details.';
+
       return;
     }
-
-    if (!selectedProduct) return;
-
-    const wishlistButton = get('dialogWishlist');
-    const feedback = get('dialogFeedback');
-    const productId = selectedProduct.id;
-    const existingItem = getWishlistItem(productId);
-
-    wishlistButton.disabled = true;
-    feedback.textContent = '';
 
     try {
-      if (existingItem) {
-        // Product is already saved: remove it.
-        await Store.removeFromWishlistAPI(productId);
+      const item = await request(
+        apiBase + '/api/products/' + encodeURIComponent(productId)
+      );
 
-        wishlistData.products = wishlistData.products.filter(function (item) {
-          return item.productId !== productId;
-        });
+      renderProduct(item);
 
-        updateWishlistButtons(productId, false);
-        feedback.textContent = 'Product removed from Wishlist.';
-      } else {
-        // Product is not saved: check the selected size first.
-        const size = get('dialogSize').value ||
-          (selectedProduct.sizes.includes('One size') ? 'One size' : null);
-
-        if (!size) {
-          feedback.textContent = 'Please select a size first.';
-          return;
+      if (userId) {
+        try {
+          await loadWishlistState();
+        } catch (error) {
+          setMessage('Your saved state could not be loaded.', true);
         }
-
-        if (window.FitlyInventory.getStock(selectedProduct, size) === 0) {
-          feedback.textContent = 'That size is out of stock.';
-          return;
-        }
-
-        await Store.addToWishlistAPI(productId, size);
-
-        wishlistData.products.push({
-          productId: productId,
-          size: size
-        });
-
-        updateWishlistButtons(productId, true);
-        feedback.textContent = 'Product added to Wishlist.';
       }
     } catch (error) {
-      console.error('Could not update Wishlist:', error);
-      feedback.textContent = error.message || 'Could not update Wishlist.';
-    } finally {
-      wishlistButton.disabled = false;
+      state.textContent =
+        error.message === 'Product not found.'
+          ? 'This product could not be found.'
+          : 'Product details could not be loaded. Check that the Fitly API is running, then refresh.';
+
+      state.classList.add('is-error');
     }
-  });
+  })();
 
-  get('dialogAddCart').addEventListener('click', function () {
-    if (!Store.isLoggedIn()) {
-      window.location.href = '../pages/signin.html';
-      return;
-    }
-
-    const size = get('dialogSize').value ||
-      (selectedProduct.sizes.includes('One size') ? 'One size' : null);
-
-    if (!size) {
-      get('dialogFeedback').textContent = 'Please select a size first';
-      return;
-    }
-
-    if (window.FitlyInventory.getStock(selectedProduct, size) === 0) {
-      get('dialogFeedback').textContent = 'That size is out of stock.';
-      return;
-    }
-
-    const cart = Store.getCart();
-
-    const item = cart.find(function (entry) {
-      return entry.productId === selectedProduct.id && entry.size === size;
-    });
-
-    if (item) {
-      item.qty = (item.qty || 1) + 1;
-    } else {
-      cart.push({
-        productId: selectedProduct.id,
-        size: size,
-        qty: 1
-      });
-    }
-
-    Store.saveCart(cart);
-    get('dialogFeedback').textContent = 'Added to your cart';
-  });
-
-  get('detailsClose').addEventListener('click', close);
-
-  get('productDialog').querySelector('.dialog-scrim').addEventListener('click', close);
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && dialog.classList.contains('is-open')) {
-      close();
-    }
-  });
-
-  get('detailsThemeToggle').addEventListener('click', function () {
-    get('themeToggle').click();
-  });
-
-  get('themeToggle').addEventListener('click', function () {
-    setTimeout(function () {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      get('detailsThemeToggle').textContent = dark ? '☀' : '☾';
-    }, 0);
-  });
 })();

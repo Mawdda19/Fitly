@@ -6,26 +6,36 @@ require("dotenv").config();
 const Product = require("./models/Product");
 const Order = require("./models/Order");
 const Wishlist = require("./models/Wishlist");
+const User = require("./models/User");
 const { randomUUID } = require("crypto");
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
-function requireWishlistUser(req, res, next) {
-  if (process.env.NODE_ENV === "production") {
-    return res.status(401).json({
-      error: "Authentication is required."
-    });  
+
+
+async function requireWishlistUser(req, res, next) {
+  try {
+    const userId = req.get("x-user-id");
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(401).json({
+        error: "A valid user ID is required."
+      });
+    }
+
+    const user = await User.findById(userId).select("_id");
+
+    if (!user) {
+      return res.status(401).json({
+        error: "User not found."
+      });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    next(error);
   }
-  const userId = process.env.WISHLIST_DEV_USER_ID;
-  if (!mongoose.isValidObjectId(userId)) {
-    return res.status(500).json({
-      error: "Development wishlist user ID is missing or invalid."
-    });
-  }
-  req.user = {
-    _id: new mongoose.Types.ObjectId(userId)
-  };
-  next();  
 }
 
 
@@ -294,24 +304,6 @@ app.delete("/api/wishlist/:productId", requireWishlistUser, async (req, res) => 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-    
-
-    
-
-
-
-
 // Product collection: browse, filter, inspect, create, update and delete.
 app.get("/api/products", async (req, res) => {
   const filter = {};
@@ -485,6 +477,125 @@ app.delete("/api/products/:id", async (req, res) => {
   await product.deleteOne();
   res.json({ message: "Product deleted.", id: product.productId });
 });
+
+// User & Fit Profile collection: register, login, get and update profile.
+app.post("/api/users/register", async (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: "Name, email, and password are required." });
+  }
+  const cleanEmail = String(email).trim().toLowerCase();
+  const existing = await User.findOne({ email: cleanEmail });
+  if (existing) {
+    return res.status(400).json({ error: "This email already has an account. Sign in instead." });
+  }
+  try {
+    const user = await User.create({
+      name: String(name).trim(),
+      email: cleanEmail,
+      password: String(password),
+      sizes: {},
+      interests: [],
+    });
+    const obj = user.toObject();
+    obj.id = obj._id.toString();
+    delete obj.password;
+    return res.status(201).json(obj);
+  } catch (error) {
+    if (error.name === "ValidationError" || error.code === 11000) {
+      return res.status(400).json({ error: error.message });
+    }
+    throw error;
+  }
+});
+
+app.post("/api/users/login", async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required." });
+  }
+  const cleanEmail = String(email).trim().toLowerCase();
+  const user = await User.findOne({ email: cleanEmail });
+  if (!user) {
+    return res.status(404).json({ error: "No account uses this email. Check the spelling or create an account." });
+  }
+  if (user.password !== String(password)) {
+    return res.status(400).json({ error: "That password is not correct. Try again." });
+  }
+  const obj = user.toObject();
+  obj.id = obj._id.toString();
+  delete obj.password;
+  return res.json(obj);
+});
+
+app.get("/api/users", async (req, res) => {
+  const users = await User.find().select("-password").lean();
+  res.json(users.map((u) => ({ ...u, id: u._id.toString() })));
+});
+
+// Per-user wishlist and cart data is persisted in MongoDB.
+
+
+app.post("/api/users/:id/cart", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
+  const user = await User.findById(req.params.id);
+  if (!user) return res.status(404).json({ error: "User not found." });
+  const { productId, size, qty = 1 } = req.body || {};
+  if (typeof productId !== "string" || !productId.trim() || typeof size !== "string" || !Number.isInteger(qty) || qty < 1 || qty > 10) {
+    return res.status(400).json({ error: "A product, size, and valid quantity are required." });
+  }
+  const product = await Product.findOne({ productId: productId.trim() }).lean();
+  if (!product) return res.status(404).json({ error: "Product not found." });
+  if (!product.sizes.includes(size)) return res.status(400).json({ error: "That size is not available for this product." });
+  const stock = product.stockBySize && product.stockBySize[size];
+  if (Number.isInteger(stock) && stock < qty) return res.status(400).json({ error: "There is not enough stock for that size." });
+  const existing = user.cart.find((item) => item.productId === product.productId && item.size === size);
+  if (existing) {
+    if (existing.qty + qty > 10) return res.status(400).json({ error: "You can add up to 10 of one size." });
+    existing.qty += qty;
+  } else {
+    user.cart.push({ productId: product.productId, size, qty });
+  }
+  await user.save();
+  res.status(201).json(user.cart);
+});
+
+app.get("/api/users/:id", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: "User id is invalid." });
+  }
+  const user = await User.findById(req.params.id).select("-password");
+  if (!user) {
+    return res.status(404).json({ error: "User not found." });
+  }
+  const obj = user.toObject();
+  obj.id = obj._id.toString();
+  res.json(obj);
+});
+
+app.put("/api/users/:id", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: "User id is invalid." });
+  }
+  const body = req.body || {};
+  const updates = {};
+  if (body.sizes !== undefined) updates.sizes = body.sizes;
+  if (body.interests !== undefined) updates.interests = body.interests;
+  if (body.name !== undefined) updates.name = String(body.name).trim();
+
+  const user = await User.findByIdAndUpdate(req.params.id, updates, {
+    new: true,
+    runValidators: true,
+  }).select("-password");
+
+  if (!user) {
+    return res.status(404).json({ error: "User not found." });
+  }
+  const obj = user.toObject();
+  obj.id = obj._id.toString();
+  res.json(obj);
+});
+
 
 app.use((error, req, res, next) => {
   console.error(error);

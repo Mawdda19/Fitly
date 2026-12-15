@@ -265,6 +265,15 @@
   background: var(--bg);
 }
 
+.wishlist-details-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wishlist-details-link:hover {
+  color: var(--accent);
+}
+
 /* Product Information */
 
 .wishlist-card-info {

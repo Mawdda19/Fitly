@@ -328,54 +328,15 @@
     document.getElementById('emptyState').hidden = products.length > 0;
   }
 
+  // Open the standalone Product Details page
   function openProduct(id) {
-    const product = DEMO_PRODUCTS.find(function (item) {
-      return item.id === id;
-    });
+    const theme = document.documentElement.dataset.theme || 'light';
 
-    if (!product) return;
-
-    state.selectedId = id;
-
-    document.getElementById('dialogImage').src = product.image;
-    document.getElementById('dialogImage').alt = product.imageAlt;
-    document.getElementById('dialogCategory').textContent = product.category;
-    document.getElementById('dialogTitle').textContent = product.name;
-
-    document.getElementById('dialogPrice').textContent =
-      'EGP ' + product.price.toLocaleString('en-EG');
-
-    document.getElementById('dialogDescription').textContent =
-      product.description;
-
-    const stock = document.getElementById('dialogStock');
-    const inventory = inventoryStatus(product);
-
-    stock.textContent = inventory.status;
-    stock.classList.toggle('is-out', inventory.out);
-    stock.classList.toggle('is-low', inventory.lowStock);
-
-    const dialog = document.getElementById('productDialog');
-
-    dialog.classList.add('is-open');
-    dialog.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-
-    document.querySelector('.dialog-close').focus();
-  }
-
-  function closeProduct() {
-    const dialog = document.getElementById('productDialog');
-
-    dialog.classList.remove('is-open');
-    dialog.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-
-    if (state.selectedId) {
-      document
-        .querySelector('[data-open-product="' + state.selectedId + '"]')
-        ?.focus();
-    }
+    window.location.href =
+      'details.html?id=' +
+      encodeURIComponent(id) +
+      '&from=explore&theme=' +
+      encodeURIComponent(theme);
   }
 
   // Category filter
@@ -496,12 +457,14 @@
     options[nextIndex].focus();
   });
 
+  // Close sort menu when focus moves outside
   sortRoot.addEventListener('focusout', function (event) {
     if (!sortRoot.contains(event.relatedTarget)) {
       closeSort(false);
     }
   });
 
+  // Close sort menu when clicking outside
   document.addEventListener('click', function (event) {
     if (!sortRoot.contains(event.target)) {
       closeSort(false);
@@ -510,6 +473,8 @@
 
   // Wishlist buttons: use Backend API
   grid.addEventListener('click', async function (event) {
+
+    // Open standalone Product Details page
     const open = event.target.closest('[data-open-product]');
 
     if (open) {
@@ -517,61 +482,71 @@
       return;
     }
 
+    // Handle wishlist heart button
     const heart = event.target.closest('[data-wishlist]');
-    if (!heart) return;
 
-    if (!user) {
-      window.location.href = '../pages/signin.html';
+    if (heart) {
+
+      if (!user) {
+        window.location.href = '../pages/signin.html';
+        return;
+      }
+
+      const productId = heart.dataset.wishlist;
+      const saved = wishlistProductIds.has(productId);
+
+      // Prevent repeated clicks during API request
+      heart.disabled = true;
+
+      try {
+        if (saved) {
+          // Remove product from Backend wishlist
+          await Store.removeFromWishlistAPI(productId);
+          wishlistProductIds.delete(productId);
+
+        } else {
+          // Add product to Backend wishlist
+          await Store.addToWishlistAPI(productId, null);
+          wishlistProductIds.add(productId);
+        }
+
+        // Update heart after successful API response
+        const isSaved = wishlistProductIds.has(productId);
+
+        heart.classList.toggle('is-saved', isSaved);
+        heart.textContent = isSaved ? '♥' : '♡';
+
+        heart.setAttribute('aria-pressed', String(isSaved));
+
+        heart.setAttribute(
+          'aria-label',
+          isSaved ? 'Remove from wishlist' : 'Save to wishlist'
+        );
+
+      } catch (error) {
+        console.error('Wishlist operation failed:', error);
+
+        alert(
+          error.message ||
+          'Could not update your wishlist. Please try again.'
+        );
+
+      } finally {
+        heart.disabled = false;
+      }
+
       return;
     }
 
-    const productId = heart.dataset.wishlist;
-    const saved = wishlistProductIds.has(productId);
+    // Allow opening product details by clicking the card
+    const card = event.target.closest('.product-card');
 
-    // Prevent repeated clicks while the API request is running
-    heart.disabled = true;
+    if (card) {
+      const openButton = card.querySelector('[data-open-product]');
 
-    try {
-      if (saved) {
-        // Remove product from Backend wishlist
-        await Store.removeFromWishlistAPI(productId);
-        wishlistProductIds.delete(productId);
-      } else {
-        // Add product to Backend wishlist
-        await Store.addToWishlistAPI(productId, null);
-        wishlistProductIds.add(productId);
+      if (openButton) {
+        openProduct(openButton.dataset.openProduct);
       }
-
-      // Update heart appearance after successful API response
-      const isSaved = wishlistProductIds.has(productId);
-
-      heart.classList.toggle('is-saved', isSaved);
-      heart.textContent = isSaved ? '♥' : '♡';
-      heart.setAttribute('aria-pressed', String(isSaved));
-      heart.setAttribute(
-        'aria-label',
-        isSaved ? 'Remove from wishlist' : 'Save to wishlist'
-      );
-
-    } catch (error) {
-      console.error('Wishlist operation failed:', error);
-      alert(error.message || 'Could not update your wishlist. Please try again.');
-    } finally {
-      heart.disabled = false;
-    }
-  });
-
-  // Product dialog
-  document.querySelectorAll('[data-close-dialog]').forEach(function (button) {
-    button.addEventListener('click', closeProduct);
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (
-      event.key === 'Escape' &&
-      document.getElementById('productDialog').classList.contains('is-open')
-    ) {
-      closeProduct();
     }
   });
 

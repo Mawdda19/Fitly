@@ -116,8 +116,17 @@
 
     var cartQty = Store.getCart().reduce(function (n, i) { return n + (i.qty || 1); }, 0);
     $('statOrders').textContent = Store.getOrders().length;
-    $('statWishlist').textContent = Store.getWishlist().length;
     $('statCart').textContent = cartQty;
+
+    // Load wishlist count from the Backend API.
+    Store.getWishlistFromAPI()
+      .then(function (data) {
+        var products = Array.isArray(data.products) ? data.products : [];
+        $('statWishlist').textContent = products.length;
+      })
+      .catch(function () {
+        $('statWishlist').textContent = '—';
+      });
   }
 
   // ----- personal details -----
@@ -243,7 +252,6 @@
   // ----- change password -----
   var pwForm = $('passwordForm');
   clearOnInput(pwForm, 'passwordError');
-  
 
   pwForm.addEventListener('submit', function (e) {
     e.preventDefault();
