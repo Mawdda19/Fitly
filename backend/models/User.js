@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -29,12 +30,12 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
-    wishlist: {
-      type: [{ productId: { type: String, required: true }, size: { type: String, default: "" } }],
-      default: [],
-    },
     cart: {
-      type: [{ productId: { type: String, required: true }, size: { type: String, required: true }, qty: { type: Number, required: true, min: 1, max: 10 } }],
+      type: [{
+        productId: { type: String, required: true },
+        size: { type: String, required: true },
+        qty: { type: Number, required: true, min: 1, max: 10 }
+      }],
       default: [],
     },
   },

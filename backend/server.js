@@ -5,11 +5,39 @@ require("dotenv").config();
 
 const Product = require("./models/Product");
 const Order = require("./models/Order");
+const Wishlist = require("./models/Wishlist");
 const User = require("./models/User");
 const { randomUUID } = require("crypto");
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
+
+
+async function requireWishlistUser(req, res, next) {
+  try {
+    const userId = req.get("x-user-id");
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(401).json({
+        error: "A valid user ID is required."
+      });
+    }
+
+    const user = await User.findById(userId).select("_id");
+
+    if (!user) {
+      return res.status(401).json({
+        error: "User not found."
+      });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 
 const PRODUCT_FIELDS = [
   "productId", "name", "category", "price", "rating", "image", "imageAlt",
@@ -41,6 +69,240 @@ function findProduct(id) {
 app.get("/", (req, res) => {
   res.json({ message: "Fitly API is running.", products: "/api/products" });
 });
+app.get("/api/wishlist", requireWishlistUser, async (req, res) => {
+  const wishlist = await Wishlist.findOne({
+    userId: req.user._id
+  }).lean();
+  if (!wishlist) {
+    return res.json({ products: [] });
+  }
+  const productIds = wishlist.products.map((item) => item.productId);
+  const products = await Product.find({
+    productId: { $in: productIds }
+  }).lean();
+  const productsById = new Map(
+    products.map((product) => [product.productId, product])
+  );
+  const result = wishlist.products.map((item) => ({
+    productId: item.productId,
+    size: item.size,
+    product: productsById.get(item.productId) || null
+  }));
+  return res.json({ products: result });
+});
+
+// Add a product to the current user's wishlist.
+app.post("/api/wishlist", requireWishlistUser, async (req, res) => {
+  const body = req.body || {};
+  const productId = typeof body.productId === "string"
+    ? body.productId.trim()
+    : "";
+
+  const size = body.size === undefined ? null : body.size;
+
+  // Validate the product ID.
+  if (!productId) {
+    return res.status(400).json({
+      error: "Product ID is required."
+    });
+  }
+
+  // Validate the selected size.
+  if (size !== null && (typeof size !== "string" || !size.trim())) {
+    return res.status(400).json({
+      error: "Size must be a valid string or null."
+    });
+  }
+
+  // Check whether the product exists.
+  const product = await Product.findOne({ productId });
+
+  if (!product) {
+    return res.status(404).json({
+      error: "Product not found."
+    });
+  }
+
+  // Check whether the selected size belongs to this product.
+  const selectedSize = size === null ? null : size.trim();
+
+  if (selectedSize !== null && !product.sizes.includes(selectedSize)) {
+    return res.status(400).json({
+      error: "Selected size is not available for this product."
+    });
+  }
+
+  // Find the current user's wishlist or create a new one.
+  let wishlist = await Wishlist.findOne({
+    userId: req.user._id
+  });
+
+  if (!wishlist) {
+    wishlist = new Wishlist({
+      userId: req.user._id,
+      products: []
+    });
+  }
+
+  // Prevent duplicate products.
+  const alreadyExists = wishlist.products.some(
+    (item) => item.productId === productId
+  );
+
+  if (alreadyExists) {
+    return res.status(409).json({
+      error: "This product is already in your wishlist."
+    });
+  }
+
+  // Add the product and its selected size.
+  wishlist.products.push({
+    productId,
+    size: selectedSize
+  });
+
+  await wishlist.save();
+
+  return res.status(201).json({
+    message: "Product added to wishlist.",
+    productId,
+    size: selectedSize,
+    product
+  });
+});
+
+// Update the selected size of a wishlist product.
+app.put("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
+  const productId = req.params.productId;
+  const body = req.body || {};
+  const size = body.size;
+
+  // Validate the size value.
+  if (size !== null && (typeof size !== "string" || !size.trim())) {
+    return res.status(400).json({
+      error: "Size must be a valid string or null."
+    });
+  }
+
+  // Find the product in the Product collection.
+  const product = await Product.findOne({ productId });
+
+  if (!product) {
+    return res.status(404).json({
+      error: "Product not found."
+    });
+  }
+
+  const selectedSize = size === null ? null : size.trim();
+
+  // Make sure the selected size belongs to this product.
+  if (selectedSize !== null && !product.sizes.includes(selectedSize)) {
+    return res.status(400).json({
+      error: "Selected size is not available for this product."
+    });
+  }
+
+  // Find the current user's wishlist.
+  const wishlist = await Wishlist.findOne({
+    userId: req.user._id
+  });
+
+  if (!wishlist) {
+    return res.status(404).json({
+      error: "Wishlist not found."
+    });
+  }
+
+  // Find the product inside the wishlist.
+  const wishlistItem = wishlist.products.find(
+    (item) => item.productId === productId
+  );
+
+  if (!wishlistItem) {
+    return res.status(404).json({
+      error: "Product is not in your wishlist."
+    });
+  }
+
+  // Update the selected size.
+  wishlistItem.size = selectedSize;
+
+  await wishlist.save();
+
+  return res.json({
+    message: "Wishlist product size updated.",
+    productId,
+    size: selectedSize
+  });
+});
+
+// Remove a product from the current user's wishlist.
+app.delete("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
+  const productId = req.params.productId;
+
+  // Find the current user's wishlist.
+  const wishlist = await Wishlist.findOne({
+    userId: req.user._id
+  });
+
+  if (!wishlist) {
+    return res.status(404).json({
+      error: "Wishlist not found."
+    });
+  }
+
+  // Check whether the product exists in the wishlist.
+  const productExists = wishlist.products.some(
+    (item) => item.productId === productId
+  );
+
+  if (!productExists) {
+    return res.status(404).json({
+      error: "Product is not in your wishlist."
+    });
+  }
+
+  // Remove the product from the wishlist.
+  wishlist.products = wishlist.products.filter(
+    (item) => item.productId !== productId
+  );
+
+  await wishlist.save();
+
+  return res.json({
+    message: "Product removed from wishlist.",
+    productId
+  });
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Product collection: browse, filter, inspect, create, update and delete.
 app.get("/api/products", async (req, res) => {
@@ -272,35 +534,7 @@ app.get("/api/users", async (req, res) => {
 });
 
 // Per-user wishlist and cart data is persisted in MongoDB.
-app.get("/api/users/:id/wishlist", async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
-  const user = await User.findById(req.params.id).select("wishlist");
-  if (!user) return res.status(404).json({ error: "User not found." });
-  res.json(user.wishlist || []);
-});
 
-app.put("/api/users/:id/wishlist", async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
-  const user = await User.findById(req.params.id);
-  if (!user) return res.status(404).json({ error: "User not found." });
-  const { productId, size = "", saved = true } = req.body || {};
-  if (typeof productId !== "string" || !productId.trim() || typeof saved !== "boolean") {
-    return res.status(400).json({ error: "A product id and saved state are required." });
-  }
-  const cleanId = productId.trim();
-  const product = await Product.findOne({ productId: cleanId }).lean();
-  if (!product) return res.status(404).json({ error: "Product not found." });
-  const existing = user.wishlist.find((item) => item.productId === cleanId);
-  if (saved) {
-    if (size && !product.sizes.includes(size)) return res.status(400).json({ error: "That size is not available for this product." });
-    if (existing) existing.size = size;
-    else user.wishlist.push({ productId: cleanId, size });
-  } else if (existing) {
-    user.wishlist = user.wishlist.filter((item) => item.productId !== cleanId);
-  }
-  await user.save();
-  res.json(user.wishlist);
-});
 
 app.post("/api/users/:id/cart", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });

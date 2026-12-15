@@ -1,3 +1,4 @@
+
 .wishlist-page {
   min-height: 65vh;
   padding: var(--space-5) var(--space-3);
@@ -199,7 +200,9 @@
   box-shadow: 0 8px 20px var(--hero-overlay);
 }
 
-.wishlist-sort .sort-menu[hidden] { display: none; }
+.wishlist-sort .sort-menu[hidden] {
+  display: none;
+}
 
 .wishlist-sort .sort-menu [role="option"] {
   display: block;
@@ -227,6 +230,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+/* Hide Wishlist Grid when it has no products */
+
+.wishlist-grid[hidden] {
+  display: none;
 }
 
 /* Product Card */
@@ -430,9 +439,7 @@
   background: var(--border);
 }
 
-/* 
-   Empty Wishlist Background
-*/
+/* Empty Wishlist Background */
 
 .wishlist-empty {
   position: relative;
@@ -487,9 +494,7 @@
   display: none;
 }
 
-/* 
-   Empty Wishlist Card
- */
+/* Empty Wishlist Card */
 
 .wishlist-empty-card {
   position: relative;
@@ -510,9 +515,7 @@
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.13);
 }
 
-/* 
-   Empty Wishlist Illustration
-*/
+/* Empty Wishlist Illustration */
 
 .wishlist-empty-art {
   position: relative;
@@ -596,9 +599,7 @@
   font-size: 19px;
 }
 
-/* 
-   Empty Wishlist Text
- */
+/* Empty Wishlist Text */
 
 .wishlist-empty-card h2 {
   color: var(--text);
@@ -646,9 +647,7 @@
   transform: translateY(-2px);
 }
 
-/* 
-   Continue Shopping
- */
+/* Continue Shopping */
 
 .wishlist-continue {
   display: flex;
@@ -675,9 +674,7 @@
   border-color: var(--accent);
 }
 
-/* 
-   Responsive Design
-*/
+/* Responsive Design */
 
 @media (max-width: 1000px) {
   .wishlist-grid {
@@ -749,9 +746,7 @@
   }
 }
 
-/* 
-   Wishlist SVG Icons
-*/
+/* Wishlist SVG Icons */
 
 .wishlist-move-all svg,
 .wishlist-card-actions button svg {
