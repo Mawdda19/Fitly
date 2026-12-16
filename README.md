@@ -197,8 +197,6 @@ Cart routes require the x-user-id header.
 
 ## Screenshots
 
-The submission checklist asks for screenshots of the main pages in both light and dark themes. Add the screenshots under docs/screenshots/ and update this table before submission.
-
 | Page | Light Theme Screenshot | Dark Theme Screenshot |
 | --- | --- | --- |
 | Landing | docs/screenshots/landing-light.png | docs/screenshots/landing-dark.png |
