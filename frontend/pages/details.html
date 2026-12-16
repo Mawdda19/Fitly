@@ -4,7 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Product details from the Fitly collection.">
-    <script>const detailTheme = new URLSearchParams(location.search).get('theme'); document.documentElement.dataset.theme = detailTheme === 'dark' ? 'dark' : 'light';</script>
+    <script>
+      const detailTheme = new URLSearchParams(location.search).get('theme');
+      let savedDetailTheme = null;
+      try { savedDetailTheme = localStorage.getItem('fitly_theme'); } catch (error) {}
+      document.documentElement.dataset.theme = detailTheme === 'dark' || detailTheme === 'light'
+        ? detailTheme
+        : (savedDetailTheme === 'dark' ? 'dark' : 'light');
+    </script>
     <title>Product details | Fitly</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

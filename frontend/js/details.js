@@ -71,9 +71,10 @@
   }
   function syncThemeLinks() {
     document.querySelectorAll(
-      '.site-header a[href$=".html"], .details-footer a[href$=".html"]'
+      '.site-header a[href], .details-footer a[href]'
     ).forEach(function (link) {
       const target = new URL(link.href, window.location.href);
+      if (!/\.html$/i.test(target.pathname)) return;
 
       target.searchParams.set(
         'theme',
@@ -99,6 +100,7 @@
       document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
 
     document.documentElement.dataset.theme = nextTheme;
+    try { localStorage.setItem('fitly_theme', nextTheme); } catch (error) {}
 
     themeButton.textContent = nextTheme === 'dark' ? '☀' : '☾';
 
@@ -405,19 +407,6 @@
       }
 
       const size = currentSize();
-
-      const sizes = Array.isArray(product.sizes)
-        ? product.sizes
-        : [];
-
-      if (
-        sizes.length > 0 &&
-        !(sizes.length === 1 && sizes[0] === 'One size') &&
-        !size
-      ) {
-        setMessage('Choose a size before saving this product.', true);
-        return;
-      }
 
       this.disabled = true;
 
