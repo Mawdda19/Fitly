@@ -13,8 +13,6 @@ Product images are stored as files under frontend/assets/images. Product documen
 
 ## Team Members
 
-Replace the placeholders below with each team member's full name and student ID. Update the contribution column to match the final work completed by each person.
-
 | No. | Full Name | Student ID | Main Contribution |
 | --- | --- | --- | --- |
 | 1 | Mawadda Karam Fathy | 2401248555 | Landing page and project setup |
