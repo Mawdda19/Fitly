@@ -38,6 +38,30 @@ async function requireWishlistUser(req, res, next) {
   }
 }
 
+async function requireAdminIfProvided(req, res, next) {
+  try {
+    const userId = req.get("x-user-id") || (req.body && req.body.userId);
+    if (!userId) return next();
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(403).json({
+        error: "Admin privileges are required."
+      });
+    }
+
+    const user = await User.findById(userId).select("role");
+    if (!user || user.role !== "admin") {
+      return res.status(403).json({
+        error: "Only admins can manage products."
+      });
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 
 const PRODUCT_FIELDS = [
   "productId", "name", "category", "price", "rating", "image", "imageAlt",
@@ -69,6 +93,7 @@ function findProduct(id) {
 app.get("/", (req, res) => {
   res.json({ message: "Fitly API is running.", products: "/api/products" });
 });
+
 app.get("/api/wishlist", requireWishlistUser, async (req, res) => {
   const wishlist = await Wishlist.findOne({
     userId: req.user._id
@@ -100,21 +125,18 @@ app.post("/api/wishlist", requireWishlistUser, async (req, res) => {
 
   const size = body.size === undefined ? null : body.size;
 
-  // Validate the product ID.
   if (!productId) {
     return res.status(400).json({
       error: "Product ID is required."
     });
   }
 
-  // Validate the selected size.
   if (size !== null && (typeof size !== "string" || !size.trim())) {
     return res.status(400).json({
       error: "Size must be a valid string or null."
     });
   }
 
-  // Check whether the product exists.
   const product = await Product.findOne({ productId });
 
   if (!product) {
@@ -123,7 +145,6 @@ app.post("/api/wishlist", requireWishlistUser, async (req, res) => {
     });
   }
 
-  // Check whether the selected size belongs to this product.
   const selectedSize = size === null ? null : size.trim();
 
   if (selectedSize !== null && !product.sizes.includes(selectedSize)) {
@@ -132,7 +153,6 @@ app.post("/api/wishlist", requireWishlistUser, async (req, res) => {
     });
   }
 
-  // Find the current user's wishlist or create a new one.
   let wishlist = await Wishlist.findOne({
     userId: req.user._id
   });
@@ -144,7 +164,6 @@ app.post("/api/wishlist", requireWishlistUser, async (req, res) => {
     });
   }
 
-  // Prevent duplicate products.
   const alreadyExists = wishlist.products.some(
     (item) => item.productId === productId
   );
@@ -155,7 +174,6 @@ app.post("/api/wishlist", requireWishlistUser, async (req, res) => {
     });
   }
 
-  // Add the product and its selected size.
   wishlist.products.push({
     productId,
     size: selectedSize
@@ -177,14 +195,12 @@ app.put("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
   const body = req.body || {};
   const size = body.size;
 
-  // Validate the size value.
   if (size !== null && (typeof size !== "string" || !size.trim())) {
     return res.status(400).json({
       error: "Size must be a valid string or null."
     });
   }
 
-  // Find the product in the Product collection.
   const product = await Product.findOne({ productId });
 
   if (!product) {
@@ -195,14 +211,12 @@ app.put("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
 
   const selectedSize = size === null ? null : size.trim();
 
-  // Make sure the selected size belongs to this product.
   if (selectedSize !== null && !product.sizes.includes(selectedSize)) {
     return res.status(400).json({
       error: "Selected size is not available for this product."
     });
   }
 
-  // Find the current user's wishlist.
   const wishlist = await Wishlist.findOne({
     userId: req.user._id
   });
@@ -213,7 +227,6 @@ app.put("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
     });
   }
 
-  // Find the product inside the wishlist.
   const wishlistItem = wishlist.products.find(
     (item) => item.productId === productId
   );
@@ -224,7 +237,6 @@ app.put("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
     });
   }
 
-  // Update the selected size.
   wishlistItem.size = selectedSize;
 
   await wishlist.save();
@@ -240,7 +252,6 @@ app.put("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
 app.delete("/api/wishlist/:productId", requireWishlistUser, async (req, res) => {
   const productId = req.params.productId;
 
-  // Find the current user's wishlist.
   const wishlist = await Wishlist.findOne({
     userId: req.user._id
   });
@@ -251,7 +262,6 @@ app.delete("/api/wishlist/:productId", requireWishlistUser, async (req, res) => 
     });
   }
 
-  // Check whether the product exists in the wishlist.
   const productExists = wishlist.products.some(
     (item) => item.productId === productId
   );
@@ -262,7 +272,6 @@ app.delete("/api/wishlist/:productId", requireWishlistUser, async (req, res) => 
     });
   }
 
-  // Remove the product from the wishlist.
   wishlist.products = wishlist.products.filter(
     (item) => item.productId !== productId
   );
@@ -402,31 +411,6 @@ app.delete("/api/cart", requireWishlistUser, async (req, res) => {
 });
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Product collection: browse, filter, inspect, create, update and delete.
 app.get("/api/products", async (req, res) => {
   const filter = {};
@@ -562,7 +546,7 @@ app.post("/api/orders", async (req, res) => {
   }
 });
 
-app.post("/api/products", async (req, res) => {
+app.post("/api/products", requireAdminIfProvided, async (req, res) => {
   const payload = productPayload(req.body);
   try {
     const product = await Product.create(payload);
@@ -575,7 +559,7 @@ app.post("/api/products", async (req, res) => {
   }
 });
 
-app.put("/api/products/:id", async (req, res) => {
+app.put("/api/products/:id", requireAdminIfProvided, async (req, res) => {
   if (!isValidProductId(req.params.id)) return res.status(400).json({ error: "Product id is invalid." });
   const payload = productPayload(req.body);
   if (!Object.keys(payload).length) return res.status(400).json({ error: "Provide at least one product field to update." });
@@ -593,7 +577,7 @@ app.put("/api/products/:id", async (req, res) => {
   }
 });
 
-app.delete("/api/products/:id", async (req, res) => {
+app.delete("/api/products/:id", requireAdminIfProvided, async (req, res) => {
   if (!isValidProductId(req.params.id)) return res.status(400).json({ error: "Product id is invalid." });
   const product = await findProduct(req.params.id);
   if (!product) return res.status(404).json({ error: "Product not found." });
@@ -617,6 +601,7 @@ app.post("/api/users/register", async (req, res) => {
       name: String(name).trim(),
       email: cleanEmail,
       password: String(password),
+      role: cleanEmail === "admin@fitly.com" ? "admin" : "user",
       sizes: {},
       interests: [],
     });
@@ -657,8 +642,6 @@ app.get("/api/users", async (req, res) => {
 });
 
 // Per-user wishlist and cart data is persisted in MongoDB.
-
-
 app.post("/api/users/:id/cart", async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "User id is invalid." });
   const user = await User.findById(req.params.id);
@@ -721,6 +704,7 @@ app.put("/api/users/:id", async (req, res) => {
 
 // Profile & Management routes (orders list, account update, password change)
 app.use("/api", require("./routes/profile"));
+
 app.use((error, req, res, next) => {
   console.error(error);
   if (res.headersSent) return next(error);
