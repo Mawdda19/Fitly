@@ -270,7 +270,7 @@
             '" loading="lazy">' +
 
             (out
-              ? '<span class="product-label sold">Out of stock</span>'
+              ? '<span class="product-label sold">' + safe(inventory.status) + '</span>'
               : (product.label
                   ? '<span class="product-label">' +
                     safe(product.label) +

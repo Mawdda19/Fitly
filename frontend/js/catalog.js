@@ -32,7 +32,7 @@
       const out = sizes.length === 0 || available.length === 0 || Boolean(preferredSize && preferredStock === 0);
       if (out) {
         const status = preferredSize && preferredStock === 0 && available.length > 0
-          ? 'Out of stock in ' + preferredSize
+          ? preferredSize + ' out of stock'
           : 'Out of stock';
         return { out: true, lowStock: false, status: status };
       }
