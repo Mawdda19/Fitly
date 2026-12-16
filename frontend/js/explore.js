@@ -256,6 +256,10 @@
 
       const inventory = inventoryStatus(product);
       const out = inventory.out;
+      const hasAlternativeSizes =
+        out &&
+        Boolean(recommendedSize) &&
+        window.FitlyInventory.getAvailableSizes(product).length > 0;
 
       return (
         '<article class="product-card' +
@@ -315,7 +319,7 @@
           '<p class="product-fit' +
           (out ? ' is-out' : (inventory.lowStock ? ' is-low' : '')) +
           '"><strong>' +
-          safe(inventory.status) +
+          safe(hasAlternativeSizes ? 'Other sizes are available' : inventory.status) +
           '</strong></p>' +
 
         '</article>'
