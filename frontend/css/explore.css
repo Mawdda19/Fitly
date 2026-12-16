@@ -755,3 +755,36 @@ html[data-theme="dark"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Centered state shown when the Explore product API is unavailable. */
+.empty-state--error {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: clamp(320px, 48vh, 500px);
+  padding: clamp(48px, 8vh, 88px) 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, var(--surface) 0%, transparent 72%);
+}
+
+.empty-state--error > span {
+  color: var(--accent);
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.empty-state--error h3 {
+  max-width: 22ch;
+  margin: 18px 0 8px;
+  font-size: clamp(1.8rem, 3.4vw, 2.7rem);
+  line-height: 1.15;
+}
+
+.empty-state--error p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}

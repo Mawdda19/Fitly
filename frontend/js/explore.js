@@ -17,7 +17,7 @@
     console.error('Could not load Explore products:', error);
 
     grid.innerHTML =
-      '<div class="empty-state"><h3>Products are unavailable right now</h3><p>Please make sure the product API is running and try again.</p></div>';
+      '<div class="empty-state empty-state--error" role="status"><span aria-hidden="true">✧</span><h3>Products are unavailable right now</h3><p>Please make sure the product API is running and try again.</p></div>';
 
     grid.removeAttribute('aria-busy');
     return;
