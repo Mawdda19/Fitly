@@ -1,15 +1,4 @@
 // Shared Header + Footer for ALL inner pages (everything except index.html).
-// How to use in any page inside /pages:
-//   <body data-root="..">
-//     <div id="site-header"></div>
-//     ... your page content ...
-//     <div id="site-footer"></div>
-//     <button class="theme-toggle" id="themeToggle"></button>
-//     <script src="../js/storage.js"></script>
-//     <script src="../js/theme.js"></script>
-//     <script src="../js/components.js"></script>
-//   </body>
-// Set data-active="explore" on <body> to highlight the current link.
 (function () {
   window.FitlyLoadingContent = function () {
     return '<svg class="fitly-loading__heart" viewBox="0 0 100 110" aria-hidden="true"><path d="M24 64 C11 52 7 39 11 27 C16 12 29 8 40 13 C49 17 54 26 56 37 C59 19 70 8 82 11 C96 14 101 27 97 40 C92 57 76 69 62 82 C52 91 45 100 42 106" pathLength="1" /></svg><span>Loading…</span>';
@@ -23,7 +12,7 @@
     { key: 'explore',  label: 'Explore',  href: root + '/pages/explore.html' },
     { key: 'wishlist', label: 'Wishlist', href: root + '/pages/wishlist.html' },
     { key: 'cart',     label: 'Cart',     href: root + '/pages/cart.html' },
-    { key: 'manage',   label: 'Manage',   href: root + '/pages/manage.html' }
+    { key: 'manage',   label: 'Manage',   href: root + '/pages/manage.html', adminOnly: true }
   ];
 
   function getActiveUser() {
@@ -38,12 +27,16 @@
   }
 
   function headerHTML() {
-    const loggedIn = !!getActiveUser();
+    const currentUser = getActiveUser();
+    const loggedIn = !!currentUser;
+    const isAdmin = loggedIn && currentUser.role === 'admin';
     const count = cartCount();
-    const links = LINKS.map(function (l) {
-      const badge = (l.key === 'cart' && count > 0) ? ' <span class="badge">' + count + '</span>' : '';
-      return '<li><a href="' + l.href + '"' + (l.key === active ? ' class="active"' : '') + '>' + l.label + badge + '</a></li>';
-    }).join('');
+    const links = LINKS
+      .filter(function (l) { return !l.adminOnly || isAdmin; })
+      .map(function (l) {
+        const badge = (l.key === 'cart' && count > 0) ? ' <span class="badge">' + count + '</span>' : '';
+        return '<li><a href="' + l.href + '"' + (l.key === active ? ' class="active"' : '') + '>' + l.label + badge + '</a></li>';
+      }).join('');
 
     const account = loggedIn
       ? '<a href="' + root + '/pages/profile.html" class="btn btn-ghost' + (active === 'profile' ? ' active' : '') + '">Profile</a>' +
@@ -66,7 +59,6 @@
     facebook: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.8s-1.3-.2-2.5-.2c-2.6 0-4.2 1.5-4.2 4.3v2.6H7.4v3.3h2.8V22h3.3z"/></svg>'
   };
 
-  // Footer = exact Figma layout (1280 x 276). Change TEXT only, never positions.
   function footerHTML() {
     return '<footer class="site-footer">' +
       '<div class="footer-top"><div class="footer-inner">' +
@@ -105,7 +97,6 @@
     if (h) h.innerHTML = headerHTML();
     if (f) f.innerHTML = footerHTML();
 
-    // Cart count in the header comes from the backend cart.
     function updateCartBadge() {
       const link = document.querySelector('.site-nav a[href$="cart.html"]');
       if (!link) return;
@@ -124,7 +115,6 @@
       }
     }
     window.addEventListener('fitly:cart', updateCartBadge);
-    // The Cart page loads the cart itself.
     if (active !== 'cart' && getActiveUser() && typeof Store.loadCart === 'function') {
       Store.loadCart().catch(function () {});
     }

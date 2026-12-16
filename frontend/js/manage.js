@@ -3,6 +3,13 @@
 (function () {
   'use strict';
 
+  // Authorization guard: only admins can access the Manage page.
+  var currentUser = (typeof Store !== 'undefined') ? Store.getCurrentUser() : null;
+  if (!currentUser || currentUser.role !== 'admin') {
+    window.location.replace('../index.html');
+    return;
+  }
+
   var API = (window.FITLY_API_BASE || 'http://localhost:5000') + '/api/products';
   function $(id) { return document.getElementById(id); }
 
@@ -33,7 +40,10 @@
     try {
       response = await fetch(url, {
         method: method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': String(currentUser.id)
+        },
         body: body ? JSON.stringify(body) : undefined
       });
     } catch (e) {
@@ -189,13 +199,13 @@
   document.addEventListener('click', function (event) {
     if (!$('categorySelect').contains(event.target)) closeCategoryMenu(false);
   });
+
   // ----- form -----
   function csv(value) {
     return String(value || '').split(',').map(function (v) { return v.trim(); })
       .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
   }
 
-  // One number input per size. Keeps values already typed when the sizes change.
   function renderStockInputs(existing) {
     var sizes = csv($('f-sizes').value);
     var current = existing || readStockInputs();
