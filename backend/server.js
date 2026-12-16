@@ -719,7 +719,8 @@ app.put("/api/users/:id", async (req, res) => {
   res.json(obj);
 });
 
-
+// Profile & Management routes (orders list, account update, password change)
+app.use("/api", require("./routes/profile"));
 app.use((error, req, res, next) => {
   console.error(error);
   if (res.headersSent) return next(error);
