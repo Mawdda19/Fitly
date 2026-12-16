@@ -21,9 +21,54 @@
   let savedSize = null;
   let selectedSize = '';
 
+  function recommendProfileSize(measurements) {
+    if (!measurements || !(measurements.bust > 0) || !(measurements.waist > 0) || !(measurements.hips > 0)) return null;
+    const labels = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    function bucket(value, cuts) {
+      let index = 0;
+      while (index < cuts.length && value >= cuts[index]) index++;
+      return index;
+    }
+    let index = Math.max(
+      bucket(Number(measurements.bust), [82, 88, 94, 100, 108]),
+      bucket(Number(measurements.waist), [66, 72, 78, 84, 92]),
+      bucket(Number(measurements.hips), [90, 96, 102, 108, 116])
+    );
+    if (measurements.preferredFit === 'Relaxed') index = Math.min(index + 1, labels.length - 1);
+    return labels[index];
+  }
+
+  const profileUser = typeof Store !== 'undefined' ? Store.getCurrentUser() : null;
+  const recommendedSize = recommendProfileSize(profileUser && profileUser.sizes);
+
   document.getElementById('detailsSignIn').hidden = Boolean(userId);
   document.getElementById('detailsProfile').hidden = !userId;
 
+  function updateDetailsCartBadge() {
+    const link = document.getElementById('detailsCartLink');
+    if (!link) return;
+    const count = userId
+      ? Store.getCart().reduce(function (sum, item) { return sum + (item.qty || 1); }, 0)
+      : 0;
+    let badge = link.querySelector('.badge');
+    if (count > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'badge';
+        link.appendChild(document.createTextNode(' '));
+        link.appendChild(badge);
+      }
+      badge.textContent = count;
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
+  window.addEventListener('fitly:cart', updateDetailsCartBadge);
+  updateDetailsCartBadge();
+  if (userId && typeof Store.loadCart === 'function') {
+    Store.loadCart().catch(function () {});
+  }
   function syncThemeLinks() {
     document.querySelectorAll(
       '.site-header a[href$=".html"], .details-footer a[href$=".html"]'
@@ -205,9 +250,20 @@
       ? Math.min.apply(null, stockValues)
       : null;
 
-    let stockText = noStock ? 'Currently out of stock' : '';
+    let stockText = '';
 
-    if (!noStock && minimum !== null && minimum <= 3) {
+    if (noStock) {
+      stockText = 'No sizes are available right now.';
+    } else if (recommendedSize) {
+      if (available.includes(recommendedSize)) {
+        const profileStock = item.stockBySize && item.stockBySize[recommendedSize];
+        stockText = Number.isInteger(profileStock) && profileStock > 0 && profileStock <= 3
+          ? 'Good news! Your recommended size ' + recommendedSize + ' is available — only ' + profileStock + ' left.'
+          : 'Good news! Your recommended size ' + recommendedSize + ' is available.';
+      } else {
+        stockText = 'Your recommended size ' + recommendedSize + ' is currently unavailable, but other sizes are available.';
+      }
+    } else if (minimum !== null && minimum <= 3) {
       stockText = 'Only ' + minimum + ' left in selected sizes';
     }
 

@@ -6,7 +6,8 @@ const Store = (function () {
     session: 'fitly_session',
     wishlist: 'fitly_wishlist',
     wishlistSizes: 'fitly_wishlist_sizes',
-    orders: 'fitly_orders'
+    orders: 'fitly_orders',
+    cartSync: 'fitly_cart_sync'
   };
 
   // ----- cart (lives in the backend; this is only an in-memory copy of it) -----
@@ -18,14 +19,35 @@ const Store = (function () {
     return window.FITLY_API_BASE || "http://localhost:5000";
   }
 
-  function setCartFromResponse(data) {
+  function setCartFromResponse(data, syncOtherTabs) {
     cartCache = (data.items || []).map(function (line) {
       return { productId: line.productId, size: line.size, qty: line.quantity };
     });
     window.dispatchEvent(new CustomEvent('fitly:cart'));
+    if (syncOtherTabs) {
+      try {
+        localStorage.setItem(KEYS.cartSync, JSON.stringify({
+          userId: read(KEYS.session, null),
+          changedAt: Date.now() + Math.random()
+        }));
+      } catch (error) {
+        // This tab still updates if cross-tab storage sync is unavailable.
+      }
+    }
     return cartCache;
   }
 
+  window.addEventListener('storage', function (event) {
+    if (event.key !== KEYS.cartSync || !event.newValue) return;
+    let change;
+    try {
+      change = JSON.parse(event.newValue);
+    } catch (error) {
+      return;
+    }
+    if (String(change.userId) !== String(read(KEYS.session, null))) return;
+    Store.loadCart().catch(function () {});
+  });
   async function cartRequest(method, path, body) {
     let response;
     try {
@@ -269,7 +291,7 @@ const Store = (function () {
         cartCache = [];
         return cartCache;
       }
-      return setCartFromResponse(await cartRequest("GET", "/api/cart"));
+      return setCartFromResponse(await cartRequest("GET", "/api/cart"), false);
     },
 
     // POST /api/cart  (same product + size: the quantity is added)
@@ -279,7 +301,8 @@ const Store = (function () {
           productId: productId,
           size: size,
           quantity: quantity
-        })
+        }),
+        true
       );
     },
 
@@ -289,7 +312,8 @@ const Store = (function () {
         await cartRequest("PUT", "/api/cart/" + encodeURIComponent(productId), {
           size: size,
           quantity: quantity
-        })
+        }),
+        true
       );
     },
 
@@ -300,15 +324,15 @@ const Store = (function () {
           "DELETE",
           "/api/cart/" + encodeURIComponent(productId) +
             "?size=" + encodeURIComponent(size)
-        )
+        ),
+        true
       );
     },
 
     // DELETE /api/cart
     async clearCartAPI() {
-      return setCartFromResponse(await cartRequest("DELETE", "/api/cart"));
+      return setCartFromResponse(await cartRequest("DELETE", "/api/cart"), true);
     },
-
     // ----- orders -----
     getOrders() {
       const id = this.getSessionId();

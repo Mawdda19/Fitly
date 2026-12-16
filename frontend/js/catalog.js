@@ -28,6 +28,7 @@
         }
         return { out: false, lowStock: false, status: 'One size' };
       }
+
       const preferredStock = preferredSize ? this.getStock(product, preferredSize) : null;
       const out = sizes.length === 0 || available.length === 0 || Boolean(preferredSize && preferredStock === 0);
       if (out) {
@@ -36,19 +37,23 @@
           : 'Out of stock';
         return { out: true, lowStock: false, status: status };
       }
-      let lowSize = preferredStock !== null && preferredStock > 0 && preferredStock <= this.lowStockThreshold
-        ? preferredSize
-        : available.find(function (size) {
-            const quantity = this.getStock(product, size);
-            return quantity !== null && quantity > 0 && quantity <= this.lowStockThreshold;
-          }, this);
-      if (lowSize) {
-        return { out: false, lowStock: true, status: 'Only ' + this.getStock(product, lowSize) + ' left in size ' + lowSize };
+
+      if (preferredSize) {
+        if (preferredStock !== null && preferredStock > 0 && preferredStock <= this.lowStockThreshold) {
+          return {
+            out: false,
+            lowStock: true,
+            status: 'Only ' + preferredStock + ' left in size ' + preferredSize
+          };
+        }
+        return {
+          out: false,
+          lowStock: false,
+          status: 'Your size ' + preferredSize + ' is available'
+        };
       }
+
       if (sizes.includes('One size')) return { out: false, lowStock: false, status: 'One size' };
-      if (preferredSize && available.includes(preferredSize)) {
-        return { out: false, lowStock: false, status: 'Your size ' + preferredSize + ' is available' };
-      }
       return { out: false, lowStock: false, status: available.length + ' sizes available' };
     }
   };

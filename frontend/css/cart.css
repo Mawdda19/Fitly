@@ -393,3 +393,57 @@
   .grid-2 { grid-template-columns: 1fr; }
 }
 .cart-list.is-busy { opacity: 0.6; pointer-events: none; }
+/* Theme-aware confirmation for clearing the cart. */
+.cart-confirm-dialog {
+  width: min(460px, calc(100% - 32px));
+  margin: auto;
+  padding: clamp(28px, 5vw, 42px);
+  border: 1px solid var(--accent);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 0 26px var(--accent-soft), 0 24px 80px var(--hero-overlay);
+}
+
+.cart-confirm-dialog::backdrop {
+  background: var(--hero-overlay);
+  backdrop-filter: blur(4px);
+}
+
+.cart-confirm-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 25px;
+}
+
+.cart-confirm-dialog h2 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font: 500 clamp(1.55rem, 4vw, 2rem)/1.2 var(--font-heading);
+}
+
+.cart-confirm-dialog p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.cart-confirm-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.cart-confirm-actions .cart-btn {
+  min-width: 126px;
+}

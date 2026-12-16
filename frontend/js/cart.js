@@ -282,13 +282,24 @@
   });
 
   $('clearCart').addEventListener('click', function () {
-    if (!window.confirm('Remove all items from your cart?')) return;
+    $('clearCartDialog').showModal();
+  });
+
+  $('cancelClearCart').addEventListener('click', function () {
+    $('clearCartDialog').close();
+  });
+
+  $('clearCartDialog').addEventListener('click', function (event) {
+    if (event.target === this) this.close();
+  });
+
+  $('confirmClearCart').addEventListener('click', function () {
+    $('clearCartDialog').close();
     runCartAction(async function () {
       await Store.clearCartAPI();
       promo = null;
     });
   });
-
   // ----- promo code -----
   $('applyPromo').addEventListener('click', function () {
     const code = el.promoInput.value.trim().toUpperCase();
