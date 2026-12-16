@@ -1176,3 +1176,162 @@
     border: 1px solid var(--hero-line);
   }
 }
+
+#landingProducts .visual-tag {
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  width: max-content;
+  max-width: 90%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+}
+
+@media (min-width: 1280px) {
+  .hero > nav {
+    top: 58px;
+    left: 295px;
+    width: 563.26px;
+    height: 26px;
+    transform: none;
+  }
+
+  .hero > nav .nav-links {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  #homeAccount {
+    top: 54px;
+    right: 59px;
+    height: 42px;
+    gap: 10px;
+  }
+
+  #homeAccount > .cta-signup,
+  #homeAccount > .cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: auto;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 0;
+  }
+
+  #homeAccount > .cta-signup {
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 24%);
+    color: #fff;
+  }
+
+  #homeAccount > .cta {
+    background: #fff;
+    border: 0;
+    color: #171717;
+  }
+
+  .about-section .section-container {
+    padding-top: 148px;
+  }
+
+  .about-top {
+    min-height: 216px;
+    margin-bottom: 108px;
+  }
+
+  #landingProducts {
+    grid-template-columns: repeat(4, 254px);
+    justify-content: center;
+    gap: 36px;
+    margin-inline: 0;
+  }
+
+  #landingProducts .visual-card {
+    height: 373px;
+  }
+
+  .features-section .section-container {
+    padding-bottom: 312px;
+  }
+
+  .split-showcase-section .section-container {
+    padding-inline: 70px;
+  }
+
+  .split-showcase-section .split-grid {
+    gap: 47px;
+  }
+
+  .split-showcase-section .accordion-list {
+    gap: 20px;
+  }
+
+  .offerings-section .section-container {
+    padding-bottom: 116px;
+  }
+
+  .offerings-stage {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) 620px minmax(0, 1fr);
+    gap: 0;
+    min-height: 580px;
+    margin-inline: -59px;
+  }
+
+  .offerings-stage::before,
+  .offerings-stage::after {
+    content: "";
+    position: absolute;
+    width: 112px;
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+  }
+
+  .offerings-stage::before {
+    left: 0;
+    bottom: 0;
+    height: 330px;
+    background-image: url("../assets/images/showcase-fit.jpg");
+  }
+
+  .offerings-stage::after {
+    top: 90px;
+    right: 0;
+    height: 360px;
+    background-image: url("../assets/images/hero.jpg");
+  }
+
+  .offerings-stage .location-panel {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: end;
+    width: 220px;
+    margin: 0 16px 0 0;
+    padding: 18px;
+    position: relative;
+  }
+
+  .offerings-stage .featured-look-card {
+    grid-area: 1 / 2;
+    align-self: start;
+    height: 470px;
+  }
+
+  .prefooter-banner-section .prefooter-box {
+    max-width: 1056px;
+    margin-inline: auto;
+  }
+}
