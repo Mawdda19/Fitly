@@ -34,7 +34,15 @@
         <h2>All Products <span id="productCount">(0)</span></h2>
         <div class="manage-filters">
           <input type="search" id="searchInput" placeholder="Search by name" aria-label="Search products by name">
-          <select id="categoryFilter" aria-label="Filter by category">
+          <div class="manage-category-select" id="categorySelect">
+            <button class="manage-category-trigger" id="categoryTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="categoryMenu">
+              <span id="categoryCurrent">All categories</span><span class="manage-category-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="manage-category-menu" id="categoryMenu" role="listbox" aria-label="Filter by category" hidden>
+              <button type="button" role="option" aria-selected="true" tabindex="-1" data-category-value="">All categories</button>
+            </div>
+          </div>
+          <select id="categoryFilter" aria-label="Filter by category" hidden tabindex="-1" aria-hidden="true">
             <option value="">All categories</option>
           </select>
         </div>
