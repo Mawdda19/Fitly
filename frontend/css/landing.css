@@ -118,6 +118,7 @@
   color: var(--hero-btn-text);
 }
 
+
 .cta-signup {
   background: transparent;
   color: var(--on-hero);
@@ -300,15 +301,19 @@
 .about-badge::before {
   top: 0;
   background:
-    linear-gradient(to right, var(--accent) 32px, transparent 32px) left top / 50% 2px no-repeat,
-    linear-gradient(to left, var(--accent) 32px, transparent 32px) right top / 50% 2px no-repeat;
+    linear-gradient(to right, var(--accent) 32px, transparent 32px) left top /
+      50% 2px no-repeat,
+    linear-gradient(to left, var(--accent) 32px, transparent 32px) right top /
+      50% 2px no-repeat;
 }
 
 .about-badge::after {
   bottom: 0;
   background:
-    linear-gradient(to right, var(--accent) 32px, transparent 32px) left bottom / 50% 2px no-repeat,
-    linear-gradient(to left, var(--accent) 32px, transparent 32px) right bottom / 50% 2px no-repeat;
+    linear-gradient(to right, var(--accent) 32px, transparent 32px) left
+      bottom / 50% 2px no-repeat,
+    linear-gradient(to left, var(--accent) 32px, transparent 32px) right
+      bottom / 50% 2px no-repeat;
 }
 
 .about-number {
@@ -552,7 +557,7 @@
 }
 
 .testimonials-section .eyebrow {
-  color: #FFA600;
+  color: #ffa600;
   min-height: 32px;
   display: flex;
   align-items: center;
@@ -643,7 +648,7 @@
   margin-top: 2px;
   font-family: var(--font-body);
   font-size: 12px;
-  color: #FFA600;
+  color: #ffa600;
 }
 
 .testimonial-quote {
@@ -817,73 +822,357 @@
 
 /* Responsive layout: original Figma desktop rules remain unchanged. */
 @media (max-width: 1279px) {
-  .hero, .landing-main, .section-container,
-  .about-section, .features-section, .split-showcase-section,
-  .testimonials-section, .offerings-section, .prefooter-banner-section {
+  .hero,
+  .landing-main,
+  .section-container,
+  .about-section,
+  .features-section,
+  .split-showcase-section,
+  .testimonials-section,
+  .offerings-section,
+  .prefooter-banner-section {
     width: 100%;
     max-width: 1280px;
   }
-  .hero { height: clamp(540px, 61.33vw, 785px); }
-  .logo { left: 4.61%; }
-  .hero-actions { right: 4.61%; }
-  .hero nav { left: 50%; transform: translateX(-50%); }
-  .nav-links { gap: clamp(16px, 3vw, 52px); }
-  .nav-links a { font-size: clamp(16px, 1.72vw, 22px); }
-  .nav-line { left: 4.61%; width: 90.78%; }
-  .hero-title, .hero-sub { left: 5%; width: 90%; white-space: normal; }
-  .hero-title { top: 43%; line-height: 1.2; font-size: clamp(28px, 3.28vw, 42px); }
-  .hero-sub { top: 56%; line-height: 1.6; }
-  .scroll-arrow { top: auto; bottom: 23px; left: calc(50% - 12px); }
-  .section-container { padding-inline: 4.61%; }
-  .split-grid { grid-template-columns: minmax(0, 471fr) minmax(0, 622fr); gap: 5.4%; }
-  .split-media, .split-content, .split-head, .accordion-list, .accordion-item { width: 100%; }
-  .split-media { height: auto; aspect-ratio: 471 / 438; }
-  .testimonials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .testimonial-card { width: 100%; height: auto; min-height: 229px; }
-  .visual-card { height: auto; aspect-ratio: 275 / 373; }
-  .page #site-footer { width: 100%; min-width: 0; }
-  .page #site-footer .footer-contact { min-width: 0; max-width: 100%; }
-  .page #site-footer .footer-contact p { white-space: normal; height: auto; overflow-wrap: anywhere; }
-  .page #site-footer .copyright { max-width: 100%; white-space: normal; }
+  .hero {
+    height: clamp(540px, 61.33vw, 785px);
+  }
+  .logo {
+    left: 4.61%;
+  }
+  .hero-actions {
+    right: 4.61%;
+  }
+  .hero nav {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .nav-links {
+    gap: clamp(16px, 3vw, 52px);
+  }
+  .nav-links a {
+    font-size: clamp(16px, 1.72vw, 22px);
+  }
+  .nav-line {
+    left: 4.61%;
+    width: 90.78%;
+  }
+  .hero-title,
+  .hero-sub {
+    left: 5%;
+    width: 90%;
+    white-space: normal;
+  }
+  .hero-title {
+    top: 43%;
+    line-height: 1.2;
+    font-size: clamp(28px, 3.28vw, 42px);
+  }
+  .hero-sub {
+    top: 56%;
+    line-height: 1.6;
+  }
+  .scroll-arrow {
+    top: auto;
+    bottom: 23px;
+    left: calc(50% - 12px);
+  }
+  .section-container {
+    padding-inline: 4.61%;
+  }
+  .split-grid {
+    grid-template-columns: minmax(0, 471fr) minmax(0, 622fr);
+    gap: 5.4%;
+  }
+  .split-media,
+  .split-content,
+  .split-head,
+  .accordion-list,
+  .accordion-item {
+    width: 100%;
+  }
+  .split-media {
+    height: auto;
+    aspect-ratio: 471 / 438;
+  }
+  .testimonials-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .testimonial-card {
+    width: 100%;
+    height: auto;
+    min-height: 229px;
+  }
+  .visual-card {
+    height: auto;
+    aspect-ratio: 275 / 373;
+  }
+  .page #site-footer {
+    width: 100%;
+    min-width: 0;
+  }
+  .page #site-footer .footer-contact {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .page #site-footer .footer-contact p {
+    white-space: normal;
+    height: auto;
+    overflow-wrap: anywhere;
+  }
+  .page #site-footer .copyright {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 @media (max-width: 1024px) {
-  .section-container { padding: 56px 24px; }
-  .hero nav { top: 112px; left: 5%; width: 90%; height: auto; transform: none; }
-  .nav-links { justify-content: center; flex-wrap: wrap; height: auto; gap: 12px 28px; }
-  .nav-line { top: 166px; }
-  .about-top, .features-top-row, .split-grid, .offerings-stage, .testimonials-grid {
+  .section-container {
+    padding: 56px 24px;
+  }
+  .hero nav {
+    top: 112px;
+    left: 5%;
+    width: 90%;
+    height: auto;
+    transform: none;
+  }
+  .nav-links {
+    justify-content: center;
+    flex-wrap: wrap;
+    height: auto;
+    gap: 12px 28px;
+  }
+  .nav-line {
+    top: 166px;
+  }
+  .about-top,
+  .features-top-row,
+  .split-grid,
+  .offerings-stage,
+  .testimonials-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .about-badge { width: 194px; }
-  .split-media { max-width: 471px; }
-  .testimonial-card { min-height: 0; }
-  .four-cards-grid, .features-row-three, .features-row-four {
+  .about-badge {
+    width: 194px;
+  }
+  .split-media {
+    max-width: 471px;
+  }
+  .testimonial-card {
+    min-height: 0;
+  }
+  .four-cards-grid,
+  .features-row-three,
+  .features-row-four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .prefooter-box { flex-direction: column; align-items: flex-start; }
+  .prefooter-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 640px) {
-  .hero { height: 620px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto 1fr auto auto 1fr auto; align-items: center; gap: 16px 8px; padding: 24px 18px; }
-  .hero > .logo, .hero > .hero-actions, .hero > nav, .hero > .nav-line,
-  .hero > .hero-title, .hero > .hero-sub, .hero > .scroll-arrow {
-    position: relative; inset: auto; width: auto; transform: none;
+  .hero {
+    height: 620px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr auto auto 1fr auto;
+    align-items: center;
+    gap: 16px 8px;
+    padding: 24px 18px;
   }
-  .hero > .logo { grid-row: 1; grid-column: 1; font-size: 34px; height: auto; }
-  .hero > .hero-actions { grid-row: 1; grid-column: 2; gap: 6px; }
-  .hero-actions .cta, .hero-actions .cta-signup { padding: 6px 10px; font-size: 13px; }
-  .hero > nav { grid-row: 2; grid-column: 1 / -1; }
-  .nav-links { gap: 8px 18px; }
-  .hero > .nav-line { grid-row: 3; grid-column: 1 / -1; }
-  .hero > .hero-title { grid-row: 5; grid-column: 1 / -1; font-size: clamp(26px, 7vw, 36px); }
-  .hero > .hero-sub { grid-row: 6; grid-column: 1 / -1; font-size: 16px; }
-  .hero > .scroll-arrow { grid-row: 8; grid-column: 1 / -1; justify-self: center; width: 24px; }
-  .section-container { padding: 40px 18px; }
-  .four-cards-grid, .features-row-three, .features-row-four { grid-template-columns: minmax(0, 1fr); }
-  .section-title { font-size: 28px; }
-  .testimonials-head { gap: 12px; }
-  .testimonials-nav { flex-shrink: 0; }
-  .featured-look-caption { right: 20px; }
-  .page #site-footer .footer-inner { padding: 20px 18px; gap: 16px; }
+  .hero > .logo,
+  .hero > .hero-actions,
+  .hero > nav,
+  .hero > .nav-line,
+  .hero > .hero-title,
+  .hero > .hero-sub,
+  .hero > .scroll-arrow {
+    position: relative;
+    inset: auto;
+    width: auto;
+    transform: none;
+  }
+  .hero > .logo {
+    grid-row: 1;
+    grid-column: 1;
+    font-size: 34px;
+    height: auto;
+  }
+  .hero > .hero-actions {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 6px;
+  }
+  .hero-actions .cta,
+  .hero-actions .cta-signup {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .hero > nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .nav-links {
+    gap: 8px 18px;
+  }
+  .hero > .nav-line {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+  .hero > .hero-title {
+    grid-row: 5;
+    grid-column: 1 / -1;
+    font-size: clamp(26px, 7vw, 36px);
+  }
+  .hero > .hero-sub {
+    grid-row: 6;
+    grid-column: 1 / -1;
+    font-size: 16px;
+  }
+  .hero > .scroll-arrow {
+    grid-row: 8;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 24px;
+  }
+  .section-container {
+    padding: 40px 18px;
+  }
+  .four-cards-grid,
+  .features-row-three,
+  .features-row-four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .section-title {
+    font-size: 28px;
+  }
+  .testimonials-head {
+    gap: 12px;
+  }
+  .testimonials-nav {
+    flex-shrink: 0;
+  }
+  .featured-look-caption {
+    right: 20px;
+  }
+  .page #site-footer .footer-inner {
+    padding: 20px 18px;
+    gap: 16px;
+  }
+}
+
+/* ---------- Burger menu (phones, 640px and below) ---------- */
+.hero-menu-toggle,
+.nav-mobile-actions {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  /* The Sign Up / Sign In buttons move into the menu panel */
+  .hero > .hero-actions {
+    display: none;
+  }
+
+  .hero > .hero-menu-toggle {
+    position: relative;
+    display: grid;
+    place-content: center;
+    gap: 5px;
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--hero-line);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .hero-menu-toggle span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: var(--on-hero);
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .hero.is-menu-open .hero-menu-toggle span:first-child {
+    transform: translateY(7px) rotate(45deg);
+  }
+  .hero.is-menu-open .hero-menu-toggle span:nth-child(2) {
+    opacity: 0;
+  }
+  .hero.is-menu-open .hero-menu-toggle span:last-child {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  /* The menu is a panel that opens over the hero, so the hero text does not move */
+  .hero > nav {
+    display: none;
+    position: absolute;
+    grid-row: auto;
+    grid-column: auto;
+    top: 82px;
+    left: 18px;
+    right: 18px;
+    z-index: 5;
+    padding: 8px 16px 16px;
+    background: var(--hero-overlay);
+    border: 1px solid var(--hero-line);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .hero.is-menu-open > nav {
+    display: block;
+  }
+
+  .nav-links {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    height: auto;
+  }
+
+  .nav-links li {
+    width: 100%;
+  }
+
+  .nav-links a {
+    padding: 12px 4px;
+    font-size: 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--hero-line);
+  }
+
+  .nav-links .nav-mobile-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 16px;
+  }
+
+  .nav-links .nav-mobile-actions a,
+  .nav-links .nav-mobile-actions button {
+    flex: 1;
+    padding: 8px 16px;
+    border-bottom: 0;
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 25px;
+    text-align: center;
+  }
+
+  .nav-links .nav-mobile-actions .cta {
+    color: var(--hero-btn-text);
+  }
+  .nav-links .nav-mobile-actions .cta-signup {
+    color: var(--on-hero);
+    border: 1px solid var(--hero-line);
+  }
 }

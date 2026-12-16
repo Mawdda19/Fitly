@@ -22,13 +22,20 @@
     <header class="hero">
       <a href="index.html" class="logo">Fitly</a>
 
-      <nav aria-label="Primary navigation">
+      <button type="button" class="hero-menu-toggle" id="heroMenuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="heroNav"><span></span><span></span><span></span></button>
+
+      <nav aria-label="Primary navigation" id="heroNav">
         <ul class="nav-links">
           <li><a href="index.html">Home</a></li>
           <li><a href="pages/explore.html">Explore</a></li>
           <li><a href="pages/wishlist.html">Wishlist</a></li>
           <li><a href="pages/cart.html">Cart</a></li>
           <li><a href="pages/profile.html">Profile</a></li>
+          <li><a href="pages/manage.html">Manage</a></li>
+          <li class="nav-mobile-actions" id="homeAccountMobile">
+            <a href="pages/signup.html?mode=signup" class="cta-signup">Sign Up</a>
+            <a href="pages/signin.html" class="cta">Sign In</a>
+          </li>
         </ul>
       </nav>
 
@@ -355,26 +362,59 @@
 
   <script>
   document.addEventListener('DOMContentLoaded', function () {
-    const account = document.getElementById('homeAccount');
-
-    if (!account) return;
-
     const loggedIn = typeof Store !== 'undefined' && Store.isLoggedIn();
 
+    // Account buttons: the desktop bar and the mobile menu.
+    const desktopAccount = document.getElementById('homeAccount');
+    const mobileAccount = document.getElementById('homeAccountMobile');
+
     if (loggedIn) {
-      account.innerHTML =
-        '<a href="pages/profile.html" class="cta-signup">Profile</a>' +
-        '<button type="button" class="cta" id="homeLogoutBtn">Sign Out</button>';
+      if (desktopAccount) {
+        desktopAccount.innerHTML =
+          '<a href="pages/profile.html" class="cta-signup">Profile</a>' +
+          '<button type="button" class="cta js-logout">Sign Out</button>';
+      }
+      if (mobileAccount) {
+        // Profile is already in the menu list, so the mobile menu only needs Sign Out.
+        mobileAccount.innerHTML = '<button type="button" class="cta js-logout">Sign Out</button>';
+      }
     }
 
-    const logoutBtn = document.getElementById('homeLogoutBtn');
-
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', function () {
+    document.querySelectorAll('.js-logout').forEach(function (btn) {
+      btn.addEventListener('click', function () {
         Store.logout();
         window.location.href = 'index.html';
       });
+    });
+
+    // Burger menu (small screens)
+    const hero = document.querySelector('.hero');
+    const toggle = document.getElementById('heroMenuToggle');
+    const nav = document.getElementById('heroNav');
+    if (!hero || !toggle || !nav) return;
+
+    function setMenu(open, returnFocus) {
+      hero.classList.toggle('is-menu-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      if (!open && returnFocus) toggle.focus();
     }
+
+    toggle.addEventListener('click', function () {
+      setMenu(!hero.classList.contains('is-menu-open'));
+    });
+    nav.addEventListener('click', function (event) {
+      if (event.target.closest('a')) setMenu(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && hero.classList.contains('is-menu-open')) setMenu(false, true);
+    });
+    document.addEventListener('click', function (event) {
+      if (hero.classList.contains('is-menu-open') && !nav.contains(event.target) && !toggle.contains(event.target)) setMenu(false);
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 640) setMenu(false);
+    });
   });
 </script>
 

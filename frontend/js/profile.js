@@ -31,18 +31,32 @@
   }
   layout.hidden = false;
 
-  // ----- storage (checks that the save really happened, like auth.js) -----
-  function saveUser(updated) {
-    var users = Store.getUsers();
-    var index = -1;
-    for (var i = 0; i < users.length; i++) {
-      if (users[i].id === updated.id) { index = i; break; }
+  // ----- API (everything is saved in MongoDB; localStorage is only a cache) -----
+  var API = window.FITLY_API_BASE || 'http://localhost:5000';
+
+  async function api(method, path, body) {
+    var response;
+    try {
+      response = await fetch(API + path, {
+        method: method,
+        headers: { 'Content-Type': 'application/json', 'x-user-id': String(user.id) },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) {
+      throw new Error('Could not reach the server. Please try again.');
     }
-    if (index === -1) return false;
-    users[index] = updated;
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok) throw new Error(data.error || 'Request failed.');
+    return data;
+  }
+
+  // Keep the cached user (used by the header and other pages) in sync with the server copy.
+  function cacheUser(fresh) {
+    fresh.id = fresh._id || fresh.id;
+    var users = Store.getUsers().filter(function (u) { return u.id !== fresh.id; });
+    users.push(fresh);
     Store.saveUsers(users);
-    var saved = Store.getUsers().filter(function (u) { return u.id === updated.id; })[0];
-    return !!saved && JSON.stringify(saved) === JSON.stringify(updated);
+    user = fresh;
   }
 
   function showMessage(text) {
@@ -120,7 +134,6 @@
       ? 'Member since ' + since.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
       : '';
 
-    $('statOrders').textContent = Store.getOrders().length;
     updateCartStat();
     if (!cartStatListening) {
       cartStatListening = true;
@@ -144,33 +157,26 @@
   $('email').value = user.email || '';
   clearOnInput(detailsForm, 'detailsError');
 
-  detailsForm.addEventListener('submit', function (e) {
+  detailsForm.addEventListener('submit', async function (e) {
     e.preventDefault();
-    var newEmail = $('email').value.trim().toLowerCase();
-    var emailMsg = checkEmail($('email').value);
-    if (!emailMsg) {
-      var taken = Store.getUsers().some(function (u) {
-        return u.id !== user.id && String(u.email).toLowerCase() === newEmail;
-      });
-      if (taken) emailMsg = 'Another account already uses this email.';
-    }
     var okName = setError('name', checkName($('name').value));
-    var okEmail = setError('email', emailMsg);
+    var okEmail = setError('email', checkEmail($('email').value));
     if (!okName) { $('name').focus(); return; }
     if (!okEmail) { $('email').focus(); return; }
 
-    var updated = JSON.parse(JSON.stringify(user));
-    updated.name = $('name').value.trim().replace(/\s+/g, ' ');
-    updated.email = newEmail;
-    if (!saveUser(updated)) {
-      $('detailsError').textContent = 'We could not save your changes. Check that your browser allows site storage, then try again.';
-      return;
+    try {
+      var fresh = await api('PUT', '/api/users/' + user.id + '/account', {
+        name: $('name').value.trim().replace(/\s+/g, ' '),
+        email: $('email').value.trim().toLowerCase()
+      });
+      cacheUser(fresh);
+      $('name').value = user.name;
+      $('email').value = user.email;
+      renderSide();
+      showMessage('Your details were updated.');
+    } catch (err) {
+      $('detailsError').textContent = err.message;
     }
-    user = updated;
-    $('name').value = user.name;
-    $('email').value = user.email;
-    renderSide();
-    showMessage('Your details were updated.');
   });
 
   // ----- fit profile summary -----
@@ -215,12 +221,18 @@
   }
 
   // ----- purchase history -----
-  function renderOrders() {
-    var orders = Store.getOrders().slice().sort(function (a, b) {
-      return new Date(b.date).getTime() - new Date(a.date).getTime();
-    });
+  async function renderOrders() {
+    var orders = [];
+    try {
+      orders = await api('GET', '/api/orders');
+    } catch (err) {
+      $('ordersEmpty').hidden = true;
+      $('ordersList').innerHTML = '<li class="profile-empty"><p>' + esc(err.message) + '</p></li>';
+      return;
+    }
     var list = $('ordersList');
     $('ordersCount').textContent = '(' + orders.length + ')';
+    $('statOrders').textContent = orders.length;
     $('ordersEmpty').hidden = orders.length > 0;
 
     list.innerHTML = orders.map(function (o) {
@@ -262,13 +274,13 @@
   var pwForm = $('passwordForm');
   clearOnInput(pwForm, 'passwordError');
 
-  pwForm.addEventListener('submit', function (e) {
+  pwForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     var current = $('currentPassword').value;
     var next = $('newPassword').value;
     var confirm = $('confirmPassword').value;
 
-    var currentMsg = current ? (current === user.password ? '' : 'That is not your current password.') : 'Enter your current password.';
+    var currentMsg = current ? '' : 'Enter your current password.';
     var nextMsg = checkPassword(next);
     if (!nextMsg && next === current) nextMsg = 'Choose a password different from your current one.';
     var confirmMsg = confirm === '' ? 'Confirm your new password.' : (confirm !== next ? 'The passwords do not match.' : '');
@@ -281,15 +293,14 @@
     var bad = results.filter(function (r) { return !r[1]; })[0];
     if (bad) { $(bad[0]).focus(); return; }
 
-    var updated = JSON.parse(JSON.stringify(user));
-    updated.password = next;
-    if (!saveUser(updated)) {
-      $('passwordError').textContent = 'We could not update your password. Check that your browser allows site storage, then try again.';
-      return;
+    try {
+      // The server checks the current password.
+      await api('PUT', '/api/users/' + user.id + '/password', { currentPassword: current, newPassword: next });
+      pwForm.reset();
+      showMessage('Your password was updated.');
+    } catch (err) {
+      $('passwordError').textContent = err.message;
     }
-    user = updated;
-    pwForm.reset();
-    showMessage('Your password was updated.');
   });
 
   // ----- log out -----
@@ -302,4 +313,18 @@
   renderSide();
   renderFit();
   renderOrders();
+
+  // Refresh my details from MongoDB, then redraw what depends on them.
+  (async function refreshUser() {
+    try {
+      var fresh = await api('GET', '/api/users/' + user.id);
+      cacheUser(fresh);
+      $('name').value = user.name || '';
+      $('email').value = user.email || '';
+      renderSide();
+      renderFit();
+    } catch (err) { /* keep the cached copy */ }
+  })();
+
+  Store.loadCart().then(updateCartStat).catch(function () {});
 })();

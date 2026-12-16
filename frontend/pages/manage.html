@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Products | Fitly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display+SC&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/manage.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body data-root=".." data-active="manage">
+  <div id="site-header"></div>
+
+  <main class="manage-page">
+    <section class="manage-container">
+
+      <div class="manage-heading">
+        <div>
+          <p class="manage-eyebrow">STORE MANAGEMENT</p>
+          <h1>Manage Products</h1>
+          <p class="manage-description">Add, edit and delete the products shown in the shop. Changes are saved in the database.</p>
+        </div>
+        <button type="button" class="btn btn-solid" id="newProductBtn">+ Add Product</button>
+      </div>
+
+      <div id="manageMessage" class="manage-message" role="status" aria-live="polite" hidden></div>
+
+      <div class="manage-toolbar">
+        <h2>All Products <span id="productCount">(0)</span></h2>
+        <div class="manage-filters">
+          <input type="search" id="searchInput" placeholder="Search by name" aria-label="Search products by name">
+          <select id="categoryFilter" aria-label="Filter by category">
+            <option value="">All categories</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="manage-table-wrap">
+        <table class="manage-table">
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Category</th>
+              <th scope="col">Price</th>
+              <th scope="col">Stock by size</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="productRows"></tbody>
+        </table>
+      </div>
+      <p class="manage-empty" id="manageEmpty" hidden>No products found.</p>
+    </section>
+  </main>
+
+  <!-- Add / Edit form -->
+  <dialog id="productDialog" class="manage-dialog" aria-labelledby="formTitle">
+    <form id="productForm" novalidate>
+      <div class="dialog-head">
+        <h2 id="formTitle">Add Product</h2>
+        <button type="button" class="dialog-close" id="closeDialog" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="formError" class="form-error" role="alert"></div>
+
+      <div class="form-grid">
+        <div class="mf-field">
+          <label for="f-productId">Product ID</label>
+          <input id="f-productId" placeholder="look-48" autocomplete="off">
+          <p class="mf-hint">Lowercase letters, numbers and dashes. Cannot be changed later.</p>
+        </div>
+        <div class="mf-field">
+          <label for="f-name">Name</label>
+          <input id="f-name" autocomplete="off">
+        </div>
+        <div class="mf-field">
+          <label for="f-category">Category</label>
+          <input id="f-category" list="categoryList" autocomplete="off">
+          <datalist id="categoryList"></datalist>
+        </div>
+        <div class="mf-field">
+          <label for="f-price">Price (EGP)</label>
+          <input id="f-price" type="number" min="0" step="1">
+        </div>
+        <div class="mf-field">
+          <label for="f-rating">Rating (0 to 5)</label>
+          <input id="f-rating" type="number" min="0" max="5" step="0.1">
+        </div>
+        <div class="mf-field">
+          <label for="f-fit">Fit</label>
+          <select id="f-fit">
+            <option>Regular</option>
+            <option>Slim</option>
+            <option>Relaxed</option>
+            <option>One size</option>
+          </select>
+        </div>
+        <div class="mf-field mf-wide">
+          <label for="f-image">Image path or URL</label>
+          <input id="f-image" placeholder="../assets/images/about-1.jpg" autocomplete="off">
+        </div>
+        <div class="mf-field mf-wide">
+          <label for="f-imageAlt">Image description (alt text)</label>
+          <input id="f-imageAlt" autocomplete="off">
+        </div>
+        <div class="mf-field mf-wide">
+          <label for="f-description">Description</label>
+          <textarea id="f-description" rows="3"></textarea>
+        </div>
+        <div class="mf-field">
+          <label for="f-sizes">Sizes (comma separated)</label>
+          <input id="f-sizes" placeholder="S, M, L" autocomplete="off">
+        </div>
+        <div class="mf-field">
+          <label for="f-interests">Interests (comma separated)</label>
+          <input id="f-interests" placeholder="Casual, Streetwear" autocomplete="off">
+        </div>
+        <div class="mf-field mf-wide">
+          <span class="group-label">Stock for each size</span>
+          <div class="stock-grid" id="stockGrid"><p class="mf-hint">Add sizes above to set their stock.</p></div>
+        </div>
+        <div class="mf-field">
+          <label for="f-label">Label (optional)</label>
+          <input id="f-label" placeholder="New in" autocomplete="off">
+        </div>
+        <div class="mf-field">
+          <label for="f-landingTag">Landing tag (optional)</label>
+          <input id="f-landingTag" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-solid" id="saveBtn">Add Product</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmation -->
+  <dialog id="deleteDialog" class="manage-dialog manage-dialog-small" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">Delete product?</h2>
+    <p id="deleteText"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="deleteCancel">Keep it</button>
+      <button type="button" class="btn btn-solid" id="deleteConfirm">Delete</button>
+    </div>
+  </dialog>
+
+  <div id="site-footer"></div>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme"></button>
+
+  <script src="../js/storage.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/manage.js"></script>
+</body>
+</html>

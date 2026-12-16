@@ -22,7 +22,8 @@
     { key: 'home',     label: 'Home',     href: root + '/index.html' },
     { key: 'explore',  label: 'Explore',  href: root + '/pages/explore.html' },
     { key: 'wishlist', label: 'Wishlist', href: root + '/pages/wishlist.html' },
-    { key: 'cart',     label: 'Cart',     href: root + '/pages/cart.html' }
+    { key: 'cart',     label: 'Cart',     href: root + '/pages/cart.html' },
+    { key: 'manage',   label: 'Manage',   href: root + '/pages/manage.html' }
   ];
 
   function getActiveUser() {
